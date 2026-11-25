@@ -99,7 +99,10 @@ class TestAuthorCreateInit:
 
     @pytest.mark.vcr
     @patch.dict("os.environ", {"AIRFLOW_VAR_ENVIRONMENT": "prod"})
-    def test_create_author_create_user_ticket(self):
+    @patch(
+        "author.author_create.author_create_init.WorkflowManagementHook.get_workflow"
+    )
+    def test_create_author_create_user_ticket(self, mock_get_workflow):
         noticket_context = {
             "params": {
                 "workflow_id": "00000000-0000-0000-0000-000000001521",
@@ -118,10 +121,14 @@ class TestAuthorCreateInit:
                 },
             }
         }
+        mock_get_workflow.return_value = noticket_context["params"]["workflow"]
         task_test(
             self.dag,
             "create_author_create_user_ticket",
             noticket_context,
+        )
+        mock_get_workflow.assert_called_once_with(
+            noticket_context["params"]["workflow_id"]
         )
 
     @patch(
@@ -251,7 +258,9 @@ class TestAuthorUpdate:
 
     @pytest.mark.vcr
     @patch.dict("os.environ", {"AIRFLOW_VAR_ENVIRONMENT": "prod"})
-    def test_create_ticket_on_author_update(self):
+    @patch("author.author_update.author_update.WorkflowManagementHook.get_workflow")
+    def test_create_ticket_on_author_update(self, mock_get_workflow):
+        mock_get_workflow.return_value = self.context["params"]["workflow"]
         task_test(
             self.dag,
             "create_ticket_on_author_update",

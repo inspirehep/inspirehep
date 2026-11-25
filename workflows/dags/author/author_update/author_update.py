@@ -15,7 +15,7 @@ from include.utils.constants import TICKET_AUTHOR_UPDATE_CURATION
 from include.utils.set_workflow_status import (
     get_wf_status_from_inspire_response,
 )
-from include.utils.tickets import create_ticket
+from include.utils.tickets import create_ticket, get_ticket_by_type
 
 
 @dag(
@@ -53,7 +53,14 @@ def author_update_dag():
 
     @task
     def create_ticket_on_author_update(**context):
-        workflow_data = context["params"]["workflow"]["data"]
+        workflow = workflow_management_hook.get_workflow(
+            workflow_id=context["params"]["workflow_id"]
+        )
+
+        if get_ticket_by_type(workflow, TICKET_AUTHOR_UPDATE_CURATION):
+            return
+
+        workflow_data = workflow["data"]
         email = workflow_data["acquisition_source"]["email"]
 
         subject = (
