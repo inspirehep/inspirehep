@@ -79,12 +79,14 @@ def author_create_initialization_dag():
 
     @task
     def create_author_create_user_ticket(**context: dict) -> None:
-        workflow_data = context["params"]["workflow"]["data"]
         workflow_id = context["params"]["workflow_id"]
-        email = workflow_data["acquisition_source"]["email"]
+        workflow = workflow_management_hook.get_workflow(workflow_id)
 
-        if get_ticket_by_type(context["params"]["workflow"], "author_create_user"):
+        if get_ticket_by_type(workflow, TICKET_AUTHOR_CREATE):
             return
+
+        workflow_data = workflow["data"]
+        email = workflow_data["acquisition_source"]["email"]
 
         ticket_id = create_ticket(
             inspire_http_hook,
@@ -188,6 +190,10 @@ def author_create_initialization_dag():
         workflow = workflow_management_hook.get_workflow(
             workflow_id=context["params"]["workflow_id"]
         )
+
+        if get_ticket_by_type(workflow, TICKET_AUTHOR_CURATION):
+            return
+
         workflow_data = workflow["data"]
         email = workflow_data["acquisition_source"]["email"]
 
