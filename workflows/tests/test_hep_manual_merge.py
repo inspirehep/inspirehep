@@ -120,6 +120,23 @@ class TestHEPManualMergeDAG:
         assert task_test(self.dag, "await_merge_conflicts_resolved", self.context)
         assert self.s3_store.read_workflow(self.workflow_id) == workflow_data
 
+    @patch("literature.hep_manual_merge.WorkflowManagementHook.set_workflow_status")
+    @patch("literature.hep_manual_merge.WorkflowManagementHook.get_workflow")
+    def test_await_merge_conflicts_resolved_w_empty_conflicts_and_decision(
+        self, mock_get_workflow, mock_set_workflow_status
+    ):
+        workflow_data = {
+            "id": self.workflow_id,
+            "data": {"titles": [{"title": "Resolved merge"}]},
+            "merge_details": {"conflicts": []},
+            "decisions": [{"action": "manual_merge_approve"}],
+        }
+        mock_get_workflow.return_value = workflow_data
+
+        assert task_test(self.dag, "await_merge_conflicts_resolved", self.context)
+        mock_set_workflow_status.assert_not_called()
+        assert self.s3_store.read_workflow(self.workflow_id) == workflow_data
+
     @patch("literature.hep_manual_merge.workflows.delete_wf_record_source")
     @patch("literature.hep_manual_merge.workflows.add_wf_record_source")
     @patch("literature.hep_manual_merge.workflows.get_all_wf_record_sources")
