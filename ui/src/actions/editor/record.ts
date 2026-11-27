@@ -32,10 +32,17 @@ import {
   notifyEditionError,
   notifyEditionInProgress,
   notifyEditionSuccess,
+  notifyMergeError,
+  notifyMergeInProgress,
+  notifyMergeSuccess,
   notifyParallelEdition,
   notifyRevertToRevisionError,
 } from '../../editor/notifications';
 import { httpErrorToActionPayload } from '../../common/utils';
+import { httpClient } from '../backoffice';
+import { BACKOFFICE_API } from '../../common/routes';
+
+const backofficeHttpClient = httpClient;
 
 function fetchingRecord() {
   return {
@@ -247,12 +254,13 @@ function saveRecordError(errorPayload: { error: Error }) {
 export function saveRecord(
   type: PidType,
   id: string,
-  record: object
+  record: object,
+  { redirect = true }: { redirect?: boolean } = {}
 ): (
   dispatch: ActionCreator<Action>,
   getState: () => RootState,
   http: HttpClientWrapper
-) => Promise<void> {
+) => Promise<boolean> {
   return async (dispatch, getState, http) => {
     dispatch(savingRecord());
     notifyEditionInProgress(id, type);
@@ -266,7 +274,10 @@ export function saveRecord(
       });
       dispatch(saveRecordSuccess());
       notifyEditionSuccess(id, type);
-      dispatch(push(`/${type}/${id}`));
+      if (redirect) {
+        dispatch(push(`/${type}/${id}`));
+      }
+      return true;
     } catch (err) {
       const error = httpErrorToActionPayload(err);
       notifyEditionError(
@@ -276,6 +287,7 @@ export function saveRecord(
         type
       );
       dispatch(saveRecordError(error));
+      return false;
     }
   };
 }
@@ -327,6 +339,39 @@ export function uploadDocument(
       );
       dispatch(uploadDocumentError(error));
       return undefined;
+    }
+  };
+}
+
+export function mergeRecords(
+  type: string,
+  mergeRecord: string,
+  mergeInto: string
+): (
+  dispatch: ActionCreator<Action>,
+  getState: () => RootState,
+  http: HttpClientWrapper
+) => Promise<void> {
+  return async (dispatch) => {
+    notifyMergeInProgress(mergeRecord, mergeInto);
+    try {
+      const result = await backofficeHttpClient.post(
+        `${BACKOFFICE_API}/workflows/${type}/manual_merge/`,
+        {
+          head_control_number: mergeInto,
+          update_control_number: mergeRecord,
+        }
+      );
+
+      notifyMergeSuccess(mergeRecord, mergeInto);
+      dispatch(push(`/backoffice/${type}/${result.data.id}`));
+    } catch (err) {
+      const error = httpErrorToActionPayload(err);
+      notifyMergeError(
+        (typeof error?.error === 'string'
+          ? error?.error
+          : error?.error?.message) || 'An error occurred'
+      );
     }
   };
 }

@@ -90,8 +90,14 @@ interface CommonEditorProps {
   save: (
     type: PidType,
     id: string,
-    record: object
-  ) => ThunkAction<Promise<void>, RootState, HttpClientWrapper, Action>;
+    record: object,
+    options?: { redirect?: boolean }
+  ) => ThunkAction<
+    Promise<boolean | void>,
+    RootState,
+    HttpClientWrapper,
+    Action
+  >;
   validationErrors?: List<Map<string, any>>;
   withRevisions:
     | false
@@ -251,7 +257,9 @@ const CommonEditor = ({
     }
   };
 
-  const onSave = () => {
+  const onSave = async ({
+    redirect = true,
+  }: { redirect?: boolean } = {}): Promise<boolean> => {
     const prunedFormData = pruneEmptyObjects(trimStrings(formData));
     // flushSync forces the pruned formData to reach the Form's internal
     // state synchronously, so validateForm() right after can read it.
@@ -261,9 +269,12 @@ const CommonEditor = ({
     });
     if (!formRef.current?.validateForm()) {
       window.scrollTo(0, 0);
-      return;
+      return false;
     }
-    dispatch(save(type as PidType, id, prunedFormData));
+    const result = await dispatch(
+      save(type as PidType, id, prunedFormData, { redirect })
+    );
+    return result !== false;
   };
 
   const resetToLastUpdate = () => {
@@ -298,7 +309,7 @@ const CommonEditor = ({
               }
             : false
         }
-        onSave={() => onSave()}
+        onSave={onSave}
         onUndo={onUndo}
         canUndo={historyRef.current.length > 0}
         dispatch={dispatch}

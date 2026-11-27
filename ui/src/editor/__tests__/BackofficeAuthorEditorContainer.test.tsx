@@ -156,13 +156,18 @@ describe('<BackofficeAuthorEditorContainer/>', () => {
 
       await user.click(screen.getByRole('button', { name: /save/ }));
 
-      expect(saveAuthorWorkflow).toHaveBeenCalledWith('authors', 123, {
-        ...authorWorkflow.data,
-        name: {
-          ...authorWorkflow.data.name,
-          name_variants: ['test'],
+      expect(saveAuthorWorkflow).toHaveBeenCalledWith(
+        'authors',
+        123,
+        {
+          ...authorWorkflow.data,
+          name: {
+            ...authorWorkflow.data.name,
+            name_variants: ['test'],
+          },
         },
-      });
+        { redirect: true }
+      );
     });
     it('should display validation error on invalid modifications on Save click', async () => {
       const user = userEvent.setup();

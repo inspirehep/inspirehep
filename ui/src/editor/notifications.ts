@@ -137,3 +137,24 @@ export function notifyAuthorsExtractionError(message?: string) {
     duration: message ? false : undefined,
   });
 }
+
+export function notifyMergeInProgress(mergeRecord: string, mergeInto: string) {
+  notification.info({
+    title: 'In progress',
+    description: `Merging record ${mergeRecord} into ${mergeInto}`,
+  });
+}
+
+export function notifyMergeSuccess(mergeRecord: string, mergeInto: string) {
+  notification.success({
+    title: 'Success',
+    description: `Record ${mergeRecord} merged successfully into ${mergeInto}`,
+  });
+}
+
+export function notifyMergeError(error: string) {
+  notification.error({
+    title: 'Unable to merge record',
+    description: error,
+  });
+}
