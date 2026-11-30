@@ -376,7 +376,7 @@ class HepWorkflowViewSet(BaseWorkflowViewSet):
         parameters=[
             OpenApiParameter(
                 name="search",
-                description="Search in title, arXiv ID, and DOI fields.",
+                description="Search by title, arXiv ID, DOI, private notes, or control number.",
                 required=False,
                 type=OpenApiTypes.STR,
                 location=OpenApiParameter.QUERY,
@@ -456,6 +456,7 @@ class HepWorkflowDocumentView(BaseWorkflowSearchViewSet):
         "data.arxiv_eprints.value.raw",
         "data.dois.value.raw",
         "data._private_notes.value",
+        "data.control_number",
     )
 
     filter_fields = {

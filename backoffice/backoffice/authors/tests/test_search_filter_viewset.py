@@ -35,6 +35,7 @@ class TestAuthorWorkflowSearchFilterViewSet(BaseTransactionTestCase):
 
         AuthorWorkflow.objects.update_or_create(
             data={
+                "control_number": 3094621,
                 "ids": [
                     {"value": "0000-0003-3302-3333", "schema": "ORCID"},
                     {"value": "CastleFrank", "schema": "INSPIRE BAI"},
@@ -100,6 +101,17 @@ class TestAuthorWorkflowSearchFilterViewSet(BaseTransactionTestCase):
         results = response.json()["results"]
         assert len(results) == 1
         assert results[0]["data"]["name"]["value"] == "Smith, John"
+
+    @parameterized.expand(["3094621", "data.control_number:3094621"])
+    def test_search_data_control_number(self, search):
+        self.api_client.force_authenticate(user=self.admin)
+
+        response = self.api_client.get(self.endpoint, data={"search": search})
+
+        assert response.status_code == 200
+        assert [
+            result["data"]["control_number"] for result in response.json()["results"]
+        ] == [3094621]
 
     @parameterized.expand(["", "data.email_addresses.value:"])
     def test_search_data_email(self, prefix):

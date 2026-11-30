@@ -316,7 +316,7 @@ class AuthorWorkflowViewSet(BaseWorkflowViewSet):
         parameters=[
             OpenApiParameter(
                 name="search",
-                description="Search for status and workflow_type",
+                description="Search by identifier, name, email address, or control number.",
                 required=False,
                 type=OpenApiTypes.STR,
                 location=OpenApiParameter.QUERY,
@@ -362,6 +362,7 @@ class AuthorWorkflowDocumentView(BaseWorkflowSearchViewSet):
         "data.name.value",
         "data.name.preferred_name",
         "data.email_addresses.value",
+        "data.control_number",
     )
 
     filter_fields = {

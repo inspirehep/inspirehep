@@ -155,13 +155,17 @@ class BaseWorkflowSearchViewSet(viewsets.GenericViewSet):
         for term in self.request.query_params.getlist(self.search_param):
             field, separator, value = term.partition(self.search_field_separator)
             if separator:
-                if field in self.search_fields:
-                    queries.append(Q("match", **{field: {"query": value}}))
+                if field not in self.search_fields:
+                    continue
+                fields = (field,)
             else:
-                queries.extend(
-                    Q("match", **{field: {"query": term}})
-                    for field in self.search_fields
-                )
+                fields = self.search_fields
+                value = term
+            # Text searches must also work when a search field is numeric.
+            queries.extend(
+                Q("match", **{field: {"query": value, "lenient": True}})
+                for field in fields
+            )
         if queries:
             search = search.query("bool", should=queries)
         return search
