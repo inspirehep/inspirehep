@@ -17,6 +17,26 @@ import { injectTrackerToHistory, getClientId } from './tracker';
 import { getConfigFor } from './common/config';
 import { userInactive } from './actions/user';
 
+/**
+ * Chrome iOS (CriOS) and the Google app (GSA) inject their own minified scripts in the page
+ * (probably the automatic translation of pages in a foreign locale). They throw errors
+ * with 2-3 characters messages and no frame in our bundle. We drop only those exact messages
+ * on those browsers, so real errors are still reported.
+ */
+const GOOGLE_IOS_USER_AGENT = /CriOS|GSA\//;
+const GOOGLE_IOS_INJECTED_ERRORS = ['ra', 'Na', 'Ma`prod'];
+
+function dropGoogleIosInjectedErrors(event) {
+  const value = event.exception?.values?.[0]?.value;
+  if (
+    GOOGLE_IOS_USER_AGENT.test(navigator.userAgent) &&
+    GOOGLE_IOS_INJECTED_ERRORS.includes(value)
+  ) {
+    return null;
+  }
+  return event;
+}
+
 Sentry.init({
   dsn: getConfigFor('REACT_APP_SENTRY_DSN'),
   release: import.meta.env.VITE_APP_VERSION,
@@ -26,6 +46,7 @@ Sentry.init({
     'ResizeObserver loop completed with undelivered notifications',
     /Object Not Found Matching Id:\d+, MethodName:update, ParamCount:\d+/,
     /Invalid call to runtime\.sendMessage\(\)\. Tab not found\./,
+    /^(TypeError: )?Load failed$/,
   ],
   denyUrls: [
     /^chrome-extension:\/\//i,
@@ -33,6 +54,7 @@ Sentry.init({
     /^safari-(web-)?extension:\/\//i,
     /^\/\/hidden\/$/,
   ],
+  beforeSend: dropGoogleIosInjectedErrors,
 });
 Sentry.setUser({ id: getClientId() });
 

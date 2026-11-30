@@ -16,6 +16,7 @@ const SearchBoxNamespaceSelect = ({
     onChange={onSearchScopeChange}
     value={searchScopeName}
     options={SCOPE_OPTIONS}
+    popupRender={(menu: React.ReactElement) => <div translate="no">{menu}</div>}
     style={{ height: '40px' }}
   />
 );
