@@ -38,6 +38,7 @@ class TestHepWorkflowSearchFilterViewSet(BaseTransactionTestCase):
         HepWorkflow.objects.update_or_create(
             data={
                 "titles": [{"title": "hello foo"}],
+                "control_number": 3094621,
                 "inspire_categories": [{"term": "Theory-HEP"}],
                 "publication_info": [{"journal_title": "Phys. Rev. D"}],
                 "acquisition_source": {"source": "arxiv"},
@@ -252,6 +253,17 @@ class TestHepWorkflowSearchFilterViewSet(BaseTransactionTestCase):
         results = response.json()["results"]
         assert len(results) == 1
         assert results[0]["data"]["_private_notes"][0]["value"] == "some notes"
+
+    @parameterized.expand(["3094621", "data.control_number:3094621"])
+    def test_search_data_control_number(self, search):
+        self.api_client.force_authenticate(user=self.admin)
+
+        response = self.api_client.get(self.endpoint, data={"search": search})
+
+        assert response.status_code == 200
+        assert [
+            result["data"]["control_number"] for result in response.json()["results"]
+        ] == [3094621]
 
     @parameterized.expand(["", "data.titles.full_title.search:"])
     def test_search_data_email(self, prefix):
