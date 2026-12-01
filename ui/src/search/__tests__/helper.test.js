@@ -11,6 +11,7 @@ function getState({ searchQuery, locationQuery }) {
         [LITERATURE_NS]: {
           query: searchQuery,
           baseQuery: { page: '1', size: '25' },
+          baseAggregationsQuery: { agg: 'x' },
         },
       },
     }),
@@ -29,6 +30,36 @@ function getHelper(stateConfig, dispatch = vi.fn()) {
 }
 
 describe('SearchHelper', () => {
+  describe('API query strings', () => {
+    const searchQuery = {
+      q: 'higgs',
+      sort: 'mostrecent',
+      page: '1',
+      size: '25',
+      format: 'json',
+    };
+
+    it('does not forward format from the page URL to the search request', () => {
+      const dispatch = vi.fn();
+      const helper = getHelper({ searchQuery, locationQuery: {} }, dispatch);
+
+      expect(parse(helper.getQueryString())).toEqual({
+        q: 'higgs',
+        sort: 'mostrecent',
+        page: '1',
+        size: '25',
+      });
+    });
+
+    it('does not forward format from the page URL to the aggregations request', () => {
+      const helper = getHelper({ searchQuery, locationQuery: {} });
+
+      expect(parse(helper.getAggregationsQueryString())).not.toHaveProperty(
+        'format'
+      );
+    });
+  });
+
   describe('getLocationQueryString', () => {
     it('drops a stale ui- param that is no longer on the location', () => {
       const helper = getHelper({

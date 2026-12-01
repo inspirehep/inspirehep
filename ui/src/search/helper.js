@@ -12,6 +12,10 @@ const SORT_AND_PAGINATION_PARAMS = ['sort', 'page', 'size'];
 
 const isUiParam = (_value, key) => key.startsWith('ui-');
 
+// `format` selects the API response serializer, the UI always needs its own
+// (the `Accept` header) so it must never be forwarded from the page URL to the API.
+const API_RESERVED_PARAMS = ['format'];
+
 // FIXME: needs better name
 export default class SearchHelper {
   constructor(
@@ -92,7 +96,9 @@ export default class SearchHelper {
 
   getQueryString() {
     const query = this.getQuery();
-    return stringify(query.toJS(), { indices: false });
+    return stringify(omit(query.toJS(), API_RESERVED_PARAMS), {
+      indices: false,
+    });
   }
 
   /**
@@ -132,7 +138,7 @@ export default class SearchHelper {
 
   getAggregationsQueryString() {
     const query = {
-      ...this.getQuery().toJS(),
+      ...omit(this.getQuery().toJS(), API_RESERVED_PARAMS),
       ...this.getBaseAggregationsQuery().toJS(),
     };
     return stringify(query, { indices: false });

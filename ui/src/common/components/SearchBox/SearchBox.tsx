@@ -128,6 +128,7 @@ const SearchBox = ({
         className={className}
         block
         style={{ alignItems: 'center' }}
+        translate="no"
       >
         <span className="ant-input-group-addon">
           <SearchBoxNamespaceSelectContainer />
@@ -139,6 +140,7 @@ const SearchBox = ({
           value={inputValue}
           popupMatchSelectWidth
           options={autoCompleteOptions}
+          popupRender={(menu) => <div translate="no">{menu}</div>}
           onSelect={onAutoCompleteSelect}
           style={{ width: '100%' }}
         >

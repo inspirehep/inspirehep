@@ -6,6 +6,7 @@ exports[`SearchBox > render initial state with all props set 1`] = `
     class="ant-space-compact css-dev-only-do-not-override-oc1rc0 ant-space-compact-block"
     data-testid="searchbox"
     style="align-items: center;"
+    translate="no"
   >
     <span
       class="ant-input-group-addon"
