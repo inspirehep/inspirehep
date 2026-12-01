@@ -155,13 +155,18 @@ describe('<RecordEditorContainer/>', () => {
 
       await user.click(screen.getByRole('button', { name: /save/ }));
 
-      expect(saveRecord).toHaveBeenCalledWith('authors', 123, {
-        ...authorWithSchema.record.metadata,
-        name: {
-          ...authorWithSchema.record.metadata.name,
-          name_variants: ['test'],
+      expect(saveRecord).toHaveBeenCalledWith(
+        'authors',
+        123,
+        {
+          ...authorWithSchema.record.metadata,
+          name: {
+            ...authorWithSchema.record.metadata.name,
+            name_variants: ['test'],
+          },
         },
-      });
+        { redirect: true }
+      );
     });
     it('should display validation error on invalid modifications on Save click', async () => {
       const user = userEvent.setup();
@@ -229,6 +234,7 @@ describe('<RecordEditorContainer/>', () => {
             record_revisions: [lastRevision, otherRevision1, otherRevision2],
             fetchRecordError: null,
             current_record_revision: {
+              $schema: 'https://inspirebeta.net/schemas/records/authors.json',
               ids: [
                 {
                   schema: 'ORCID',

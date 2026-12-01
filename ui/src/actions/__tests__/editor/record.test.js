@@ -30,7 +30,10 @@ import {
   revertToRevision,
   saveRecord,
   uploadDocument,
+  mergeRecords,
 } from '../../editor/record';
+import { httpClient as backofficeHttpClient } from '../../backoffice';
+import { BACKOFFICE_API } from '../../../common/routes';
 import {
   notifyDocumentUploadError,
   notifyDocumentUploadInProgress,
@@ -40,9 +43,13 @@ import {
   notifyEditionSuccess,
   notifyParallelEdition,
   notifyRevertToRevisionError,
+  notifyMergeInProgress,
+  notifyMergeSuccess,
+  notifyMergeError,
 } from '../../../editor/notifications';
 
 const mockHttp = new MockAdapter(http.httpClient);
+const mockBackofficeHttp = new MockAdapter(backofficeHttpClient);
 
 vi.mock('../../../editor/notifications', () => ({
   notifyEditionInProgress: vi.fn(),
@@ -53,10 +60,14 @@ vi.mock('../../../editor/notifications', () => ({
   notifyDocumentUploadInProgress: vi.fn(),
   notifyDocumentUploadSuccess: vi.fn(),
   notifyDocumentUploadError: vi.fn(),
+  notifyMergeInProgress: vi.fn(),
+  notifyMergeSuccess: vi.fn(),
+  notifyMergeError: vi.fn(),
 }));
 
 afterEach(() => {
   mockHttp.reset();
+  mockBackofficeHttp.reset();
 });
 
 describe('record - async actions creator', () => {
@@ -228,6 +239,28 @@ describe('record - async actions creator', () => {
       expect(notifyEditionSuccess).toHaveBeenCalledWith('123', 'authors');
     });
 
+    it('does not redirect when redirect is false', async () => {
+      mockHttp.onPut('/authors/123').replyOnce(200);
+
+      const expectedActions = [
+        { type: EDITOR_RECORD_SAVE_REQUEST },
+        { type: EDITOR_RECORD_SAVE_SUCCESS },
+      ];
+
+      const store = getStore();
+      const result = await store.dispatch(
+        saveRecord(
+          'authors',
+          '123',
+          { control_number: '123', name: { value: 'Test' } },
+          { redirect: false }
+        )
+      );
+      expect(result).toBe(true);
+      expect(store.getActions()).toEqual(expectedActions);
+      expect(notifyEditionSuccess).toHaveBeenCalledWith('123', 'authors');
+    });
+
     it('creates EDITOR_RECORD_SAVE_ERROR', async () => {
       mockHttp.onPut('/authors/123').replyOnce(500, { message: 'Error' });
 
@@ -242,12 +275,13 @@ describe('record - async actions creator', () => {
       ];
 
       const store = getStore();
-      await store.dispatch(
+      const result = await store.dispatch(
         saveRecord('authors', '123', {
           control_number: '123',
           name: { value: 'Test' },
         })
       );
+      expect(result).toBe(false);
       expect(store.getActions()).toEqual(expectedActions);
       expect(notifyEditionInProgress).toHaveBeenCalledWith('123', 'authors');
       expect(notifyEditionError).toHaveBeenCalledWith('Error', 'authors');
@@ -343,6 +377,58 @@ describe('record - async actions creator', () => {
       expect(notifyDocumentUploadError).toHaveBeenCalledWith(
         'File extension is not supported.'
       );
+    });
+  });
+
+  describe('mergeRecords', () => {
+    const url = `${BACKOFFICE_API}/workflows/literature/manual_merge/`;
+
+    it('posts both control numbers, notifies and redirects on success', async () => {
+      mockBackofficeHttp.onPost(url).replyOnce(200, { id: '123' });
+
+      const store = getStore();
+      await store.dispatch(mergeRecords('literature', '111', '222'));
+
+      expect(JSON.parse(mockBackofficeHttp.history.post[0].data)).toEqual({
+        head_control_number: '222',
+        update_control_number: '111',
+      });
+      expect(notifyMergeInProgress).toHaveBeenCalledWith('111', '222');
+      expect(notifyMergeSuccess).toHaveBeenCalledWith('111', '222');
+      expect(notifyMergeError).not.toHaveBeenCalled();
+      expect(store.getActions()).toEqual([
+        expect.objectContaining({
+          type: CALL_HISTORY_METHOD,
+          payload: { method: 'push', args: ['/backoffice/literature/123'] },
+        }),
+      ]);
+    });
+
+    it('notifies the error message and does not redirect on failure', async () => {
+      mockBackofficeHttp
+        .onPost(url)
+        .replyOnce(400, { message: 'Cannot merge these records.' });
+
+      const store = getStore();
+      await store.dispatch(mergeRecords('literature', '111', '222'));
+
+      expect(notifyMergeInProgress).toHaveBeenCalledWith('111', '222');
+      expect(notifyMergeSuccess).not.toHaveBeenCalled();
+      expect(notifyMergeError).toHaveBeenCalledWith(
+        'Cannot merge these records.'
+      );
+      expect(store.getActions()).toEqual([]);
+    });
+
+    it('falls back to a generic message when the error has none', async () => {
+      mockBackofficeHttp.onPost(url).networkErrorOnce();
+
+      const store = getStore();
+      await store.dispatch(mergeRecords('literature', '111', '222'));
+
+      expect(notifyMergeError).toHaveBeenCalledTimes(1);
+      expect(notifyMergeSuccess).not.toHaveBeenCalled();
+      expect(store.getActions()).toEqual([]);
     });
   });
 });

@@ -20,6 +20,7 @@ import {
 } from '../../actions/editor/record';
 import Help from './Help';
 import TicketsContainer from './Tickets';
+import MergeRecord from './MergeRecord';
 
 type HeaderWithRevisionProps = {
   revisions: Revision[];
@@ -33,7 +34,7 @@ export type HeaderProps = {
   type: string;
   onUndo: () => void;
   canUndo: boolean;
-  onSave: () => void;
+  onSave: (options?: { redirect?: boolean }) => Promise<boolean>;
   dispatch: ThunkDispatch<RootState, HttpClientWrapper, Action>;
   withRevisions: false | HeaderWithRevisionProps;
   documentViewer?: { isOpen: boolean; onToggle: () => void };
@@ -103,7 +104,7 @@ const Header = ({
           type="primary"
           icon={<SaveOutlined />}
           className="bg-save"
-          onClick={onSave}
+          onClick={() => onSave()}
           disabled={!!selectedRevision}
         >
           Save
@@ -123,6 +124,14 @@ const Header = ({
           }
         />
         <Help />
+        {type === 'literature' && (
+          <MergeRecord
+            controlNumber={controlNumber}
+            dispatch={dispatch}
+            onSave={onSave}
+            disabled={!!selectedRevision}
+          />
+        )}
         {documentViewer && (
           <Tooltip
             title={documentViewer.isOpen ? 'Hide document' : 'Show document'}
