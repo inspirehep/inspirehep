@@ -8,7 +8,7 @@ import { RJSFSchema, UiSchema } from '@rjsf/utils';
 import { isEqual } from 'lodash';
 import { flushSync } from 'react-dom';
 import { ConfigProvider } from 'antd';
-import { Form } from '@rjsf/antd';
+import { AntdFastForm as Form } from './FastForm';
 import FetchingRecordError from './FetchingRecordError';
 import pruneEmptyObjects from '../utils/pruneEmptyObjects';
 import trimStrings from '../utils/trimStrings';
@@ -334,7 +334,7 @@ const CommonEditor = ({
                 formData={formData}
                 extraErrors={extraErrors}
                 readonly={isViewingRevision || isToolbarRequestPending}
-                onChange={({ formData: nextFormData }) =>
+                onChange={({ formData: nextFormData }: { formData: any }) =>
                   onFormChange(nextFormData)
                 }
                 uiSchema={getUiSchema?.(formData) ?? uiSchema}
