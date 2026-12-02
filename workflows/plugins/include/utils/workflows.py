@@ -115,6 +115,22 @@ def delete_empty_key(workflow_data, key):
         del workflow_data["data"][key]
 
 
+def remove_inspire_hep_author_ids(author):
+    """Remove ids with the ``INSPIRE_HEP`` schema from an author, in place.
+
+    Some collaboration author XMLs (e.g. ATLAS) tag author ids with
+    ``source="INSPIRE_HEP"``, which is not a valid id schema and breaks
+    validation. If no ids are left, the ``ids`` key is removed.
+    """
+    ids = [
+        author_id
+        for author_id in author.pop("ids", [])
+        if author_id.get("schema") != "INSPIRE_HEP"
+    ]
+    if ids:
+        author["ids"] = ids
+
+
 def is_pdf_link(response):
     """Verify if the response points to a PDF.
 

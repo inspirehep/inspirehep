@@ -1151,6 +1151,52 @@ class Test_HEPCreateDAG:
         workflow_result = self.s3_store.read_workflow(self.workflow_id)
         assert workflow_result["data"]["authors"] == expected_authors
 
+    def test_arxiv_author_list_drops_inspire_hep_author_ids(self, datadir):
+        schema = load_schema("hep")
+
+        tarball_name = "1802.03388.inspire_hep_ids.tar.gz"
+        tarball_key = f"{self.workflow_id}/{tarball_name}"
+
+        self.s3_store.hook.load_file(
+            (datadir / tarball_name),
+            tarball_key,
+            replace=True,
+        )
+
+        self.s3_store.write_workflow(
+            {
+                "id": self.workflow_id,
+                "data": {
+                    "arxiv_eprints": [
+                        {"categories": ["hep-ex"], "value": "1802.03388"},
+                    ],
+                },
+            }
+        )
+
+        task_test(
+            self.dag,
+            "preprocessing.arxiv_author_list",
+            self.context,
+            params={"tarball_key": tarball_key},
+        )
+
+        expected_authors = [
+            {
+                "affiliations": [{"value": "Lund U."}],
+                "ids": [
+                    {"value": "INSPIRE-00061248", "schema": "INSPIRE ID"},
+                    {"value": "CERN-432142", "schema": "CERN"},
+                ],
+                "full_name": "Åkesson, Torsten Paul Ake",
+            },
+        ]
+        validate(expected_authors, schema["properties"]["authors"])
+
+        workflow_result = self.s3_store.read_workflow(self.workflow_id)
+        assert workflow_result["data"]["authors"] == expected_authors
+        validate(workflow_result["data"]["authors"], schema["properties"]["authors"])
+
     def test_check_is_arxiv_paper(self):
         workflow_data = {
             "id": self.workflow_id,

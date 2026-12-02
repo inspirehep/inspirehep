@@ -1193,6 +1193,7 @@ def hep_create_dag():
                     author["full_name"] = LatexNodes2Text().latex_to_text(
                         author["full_name"]
                     )
+                    workflows.remove_inspire_hep_author_ids(author)
                 if extracted_authors:
                     workflow_data["data"]["authors"] = extracted_authors
                     s3_store.write_workflow(workflow_data)

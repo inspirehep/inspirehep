@@ -766,3 +766,38 @@ class TestWorkflowUtils:
 
         assert "record" in normalized_collaborations[0]
         assert accelerator_experiments[0]["legacy_name"] == "LATTICE-ETM"
+
+    @pytest.mark.parametrize(
+        ("author", "expected"),
+        [
+            (
+                {
+                    "full_name": "Smith, J.",
+                    "ids": [
+                        {"value": "INSPIRE-00061248", "schema": "INSPIRE ID"},
+                        {"value": "J.Smith.1", "schema": "INSPIRE_HEP"},
+                        {"value": "CERN-432142", "schema": "CERN"},
+                    ],
+                },
+                {
+                    "full_name": "Smith, J.",
+                    "ids": [
+                        {"value": "INSPIRE-00061248", "schema": "INSPIRE ID"},
+                        {"value": "CERN-432142", "schema": "CERN"},
+                    ],
+                },
+            ),
+            (
+                {
+                    "full_name": "Smith, J.",
+                    "ids": [{"value": "J.Smith.1", "schema": "INSPIRE_HEP"}],
+                },
+                {"full_name": "Smith, J."},
+            ),
+            ({"full_name": "Smith, J."}, {"full_name": "Smith, J."}),
+        ],
+    )
+    def test_remove_inspire_hep_author_ids(self, author, expected):
+        workflows.remove_inspire_hep_author_ids(author)
+
+        assert author == expected
