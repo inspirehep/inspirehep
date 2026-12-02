@@ -1,9 +1,25 @@
 import { QuestionCircleFilled } from '@ant-design/icons';
-import { Button, Modal } from 'antd';
+import { Button, Collapse, Modal, Table } from 'antd';
 import { useState } from 'react';
+
+import { REFERENCE_SPLITTER_MAP } from '../utils/splitReferenceFields';
 
 function Help() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const splittingReferencesColumns = [
+    {
+      title: 'Shortcut',
+      dataIndex: 'shortcut',
+      key: 'shortcut',
+    },
+    {
+      title: 'Field',
+      dataIndex: 'field',
+      key: 'field',
+    },
+  ];
+
   return (
     <>
       <Button
@@ -30,6 +46,40 @@ function Help() {
           >
             inspire-schemas docs
           </a>
+        </div>
+        <div className="pt2">
+          <Collapse
+            items={[
+              {
+                key: '1',
+                label: 'Shortcuts for splitting references',
+                children: (
+                  <div>
+                    <p>
+                      Use the operators <b>$$</b> to split a reference field
+                      into different fields using the shortcuts below. Eg. You
+                      can split the field <b>Bras. Ens. Fís. 29 1 100 150</b>{' '}
+                      into several subfields (journal name, volume, page start,
+                      page end) if you type{' '}
+                      <b>$$jRev. Bras. Ens. Fís. 29 $$v1 $$s100 $$e150</b>
+                    </p>
+                    <Table
+                      columns={splittingReferencesColumns}
+                      dataSource={Object.entries(REFERENCE_SPLITTER_MAP).map(
+                        ([key, path]) => ({
+                          shortcut: key,
+                          field: path.join(','),
+                        })
+                      )}
+                      pagination={false}
+                      size="small"
+                      rowKey={(shortcut) => shortcut.shortcut}
+                    />
+                  </div>
+                ),
+              },
+            ]}
+          />
         </div>
       </Modal>
     </>
