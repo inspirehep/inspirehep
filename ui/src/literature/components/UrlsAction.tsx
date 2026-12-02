@@ -37,14 +37,7 @@ function UrlsAction({
 }: UrlsActionProps) {
   const renderUrlsAction = useCallback(
     (url: Map<string, any>, title: string) => {
-      // TODO: THIS IS A TEMPORARY FIX TO MAKE THE DATASET LINKS WORK
-      let value = url.get('value');
-      if (text === 'datasets') {
-        value = value.replace(
-          'https://www.hepdata.net/record/ins',
-          '/data/?q=literature.record.$ref:'
-        );
-      }
+      const value = url.get('value');
       return (
         <EventTracker
           eventCategory={page}
@@ -64,15 +57,7 @@ function UrlsAction({
 
   const renderUrlsDropdownAction = useCallback(
     (url: Map<string, any>) => {
-      // TODO: THIS IS A TEMPORARY FIX TO MAKE THE DATASET LINKS WORK
-      // eslint-disable-next-line prefer-const
-      let [href, display] = linkToHrefDisplayPair(url);
-      if (text === 'datasets') {
-        href = href.replace(
-          'https://www.hepdata.net/record/ins',
-          '/data/?q=literature.record.$ref:'
-        );
-      }
+      const [href, display] = linkToHrefDisplayPair(url);
       return {
         key: display,
         label: (

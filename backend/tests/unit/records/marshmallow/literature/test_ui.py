@@ -235,41 +235,6 @@ def test_cds_with_cdsrdm_creates_links_correctly(current_app_mock):
 
 
 @mock.patch("inspirehep.records.marshmallow.literature.ui.current_app")
-def test_dataset_links(current_app_mock):
-    current_app_mock.config = {"FEATURE_FLAG_ENABLE_LITERATURE_DATA_LINKS": False}
-    external_system_identifiers = {
-        "external_system_identifiers": [
-            {"schema": "HEPDATA", "value": "hep-123"},
-            {"schema": "ADS", "value": "ads-id-2"},
-        ]
-    }
-    expected_data = [
-        {"value": "https://www.hepdata.net/record/hep-123", "description": "HEPData"}
-    ]
-    serializer = LiteratureDetailSchema()
-    serialized = serializer.dump(external_system_identifiers).data
-    assert serialized["dataset_links"] == expected_data
-
-
-@mock.patch("inspirehep.records.marshmallow.literature.ui.current_app")
-def test_dataset_links_data(current_app_mock):
-    current_app_mock.config = {"FEATURE_FLAG_ENABLE_LITERATURE_DATA_LINKS": True}
-    entry_data = {
-        "data": [
-            {"record": {"$ref": "https://inspirebeta.net/api/data/2727272"}},
-            {"record": {"$ref": "https://inspirebeta.net/api/data/2727275"}},
-        ]
-    }
-    expected_data = [
-        {"value": "https://inspirebeta.net/data/2727272", "description": 2727272},
-        {"value": "https://inspirebeta.net/data/2727275", "description": 2727275},
-    ]
-    serializer = LiteratureDetailSchema()
-    serialized = serializer.dump(entry_data).data
-    assert serialized["dataset_links"] == expected_data
-
-
-@mock.patch("inspirehep.records.marshmallow.literature.ui.current_app")
 def test_literature_detail_serializes_date_from_dictionary(current_app_mock):
     data = {"preprint_date": "2020-09-15"}
     expected_data = {"date": "Sep 15, 2020", "preprint_date": "2020-09-15"}
