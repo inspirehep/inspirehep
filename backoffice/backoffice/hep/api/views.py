@@ -312,11 +312,11 @@ class HepWorkflowViewSet(BaseWorkflowViewSet):
         try:
             logger.info(
                 "Triggering DAG %s with id  %s",
-                WORKFLOW_DAGS[workflow.workflow_type].initialize,
+                WORKFLOW_DAGS[workflow.workflow_type],
                 str(workflow.id),
             )
             airflow_utils.trigger_airflow_dag(
-                WORKFLOW_DAGS[workflow.workflow_type].initialize,
+                WORKFLOW_DAGS[workflow.workflow_type],
                 str(workflow.id),
                 **serializer.data,
             )

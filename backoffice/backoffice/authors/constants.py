@@ -40,13 +40,3 @@ class AuthorResolutions(models.TextChoices):
 
 
 AUTHOR_DECISION_CHOICES = AuthorResolutions.choices
-
-
-class AuthorCreateDags(models.TextChoices):
-    initialize = "author_create_initialization_dag", "initialize"
-    approve = "author_create_approved_dag", "approve"
-    reject = "author_create_rejected_dag", "reject"
-
-
-class AuthorUpdateDags(models.TextChoices):
-    initialize = "author_update_dag", "initialize"

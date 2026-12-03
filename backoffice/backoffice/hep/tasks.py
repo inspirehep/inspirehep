@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
     retry_kwargs={"max_retries": 3},
 )
 def trigger_hep_workflow_initialization(workflow_id, workflow_type):
-    dag_id = WORKFLOW_DAGS[workflow_type].initialize
+    dag_id = WORKFLOW_DAGS[workflow_type]
     logger.info(
         "Triggering HEP workflow DAG %s asynchronously for workflow %s",
         dag_id,
@@ -46,7 +46,7 @@ def batch_resolve_workflows(data):
             task_to_restart = HepResolutions[data["action"]].label
             if task_to_restart:
                 airflow_utils.clear_airflow_dag_tasks(
-                    WORKFLOW_DAGS[workflow.workflow_type].initialize,
+                    WORKFLOW_DAGS[workflow.workflow_type],
                     wf_id,
                     tasks=[task_to_restart],
                 )
