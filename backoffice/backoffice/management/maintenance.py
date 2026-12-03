@@ -107,7 +107,7 @@ def restart_stuck_workflows(
         logger.info("Found %s stuck workflow(s) of type %s", total, workflow_type)
 
         for index, workflow in enumerate(workflows.iterator(), start=1):
-            dag_id = WORKFLOW_DAGS[workflow.workflow_type].initialize
+            dag_id = WORKFLOW_DAGS[workflow.workflow_type]
             logger.info("Restarting workflow %s (dag=%s)", workflow.id, dag_id)
             try:
                 clear_airflow_dag_run(dag_id, str(workflow.id), only_failed=only_failed)
@@ -191,7 +191,7 @@ def restart_resolved_workflows(
                 )
                 continue
 
-            dag_id = WORKFLOW_DAGS[workflow.workflow_type].initialize
+            dag_id = WORKFLOW_DAGS[workflow.workflow_type]
             logger.info(
                 "Restarting workflow %s (dag=%s task=%s)",
                 workflow.id,

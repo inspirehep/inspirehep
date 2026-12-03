@@ -27,7 +27,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         workflow_id = options["workflow_id"]
         workflow, serializer_class = self.get_workflow_and_serializer(workflow_id)
-        dag_id = WORKFLOW_DAGS[workflow.workflow_type].initialize
+        dag_id = WORKFLOW_DAGS[workflow.workflow_type]
         trigger_kwargs = {}
 
         if isinstance(workflow, AuthorWorkflow):

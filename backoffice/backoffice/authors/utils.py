@@ -49,7 +49,7 @@ def resolve_workflow(workflow_id, data, user):
 
     if task_to_restart:
         airflow_utils.clear_airflow_dag_tasks(
-            WORKFLOW_DAGS[workflow.workflow_type].initialize,
+            WORKFLOW_DAGS[workflow.workflow_type],
             workflow_id,
             tasks=[task_to_restart],
         )

@@ -95,7 +95,7 @@ def resolve_workflow(id, data, user):
     task_to_restart = HepResolutions[data["action"]].label
     if task_to_restart:
         _, status = airflow_utils.clear_airflow_dag_tasks(
-            WORKFLOW_DAGS[workflow.workflow_type].initialize,
+            WORKFLOW_DAGS[workflow.workflow_type],
             id,
             tasks=[task_to_restart],
         )
