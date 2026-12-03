@@ -2195,14 +2195,14 @@ tests = ["inspire-schemas (>=61.6.35,<62.0.0)", "pytest (>=9.1.1,<10.0)", "pytes
 
 [[package]]
 name = "inspire-schemas"
-version = "61.6.38"
+version = "61.6.41"
 description = "Inspire JSON schemas and utilities to use them."
 optional = false
 python-versions = "<3.15,>=3.11"
 groups = ["main"]
 files = [
-    {file = "inspire_schemas-61.6.38-py3-none-any.whl", hash = "sha256:e11811728d2be451f5b0f8119d8ca1e2c84db58577069ef1d58a747f6b5760b0"},
-    {file = "inspire_schemas-61.6.38.tar.gz", hash = "sha256:391f1303b262e6172068e3cbebaca814996ac0e8309f5fbd2fa4aa53f6010a50"},
+    {file = "inspire_schemas-61.6.41-py3-none-any.whl", hash = "sha256:4e8fea15abda061fddb3278f9457a40e5ac1f746adb5253c4c523fb7a6b07ac9"},
+    {file = "inspire_schemas-61.6.41.tar.gz", hash = "sha256:5dc93310ac144dfcf44d99c06e4bbb08bdfb9cb38fb496d18954c5c6e3aebcaf"},
 ]
 
 [package.dependencies]
@@ -6815,4 +6815,4 @@ typing-extensions = ">=4.5.0"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.12"
-content-hash = "0c83f79f6b429ddf9353c3fad4e04e39d90a6d7c15a0b38c6800735192372599"
+content-hash = "1516760b50a40e736b0c00447dc7604369997eca61978ad1086de94403ddc846"

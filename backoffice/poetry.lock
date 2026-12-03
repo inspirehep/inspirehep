@@ -2280,14 +2280,14 @@ files = [
 
 [[package]]
 name = "inspire-schemas"
-version = "61.6.39"
+version = "61.6.41"
 description = "Inspire JSON schemas and utilities to use them."
 optional = false
 python-versions = "<3.15,>=3.11"
 groups = ["main"]
 files = [
-    {file = "inspire_schemas-61.6.39-py3-none-any.whl", hash = "sha256:a03e2b8c12594e70413afcc27d4a58469b0254a295b9b571d4ec84700bbcea78"},
-    {file = "inspire_schemas-61.6.39.tar.gz", hash = "sha256:b9e9ffefa5285218ac40fc6ff20500c061ae5f5396ba9936ef0696b012ab935d"},
+    {file = "inspire_schemas-61.6.41-py3-none-any.whl", hash = "sha256:4e8fea15abda061fddb3278f9457a40e5ac1f746adb5253c4c523fb7a6b07ac9"},
+    {file = "inspire_schemas-61.6.41.tar.gz", hash = "sha256:5dc93310ac144dfcf44d99c06e4bbb08bdfb9cb38fb496d18954c5c6e3aebcaf"},
 ]
 
 [package.dependencies]
@@ -4900,4 +4900,4 @@ testing = ["coverage[toml]", "zope.event", "zope.testing"]
 [metadata]
 lock-version = "2.1"
 python-versions = "~3.11"
-content-hash = "19e5acb7d10f002fa6577b6234f3eda057e4be38473061f0a7eb14c08a8c4184"
+content-hash = "30620855d64ba1ebe5def8ae332cc077a3b44df554928af059909c70fd655c27"
