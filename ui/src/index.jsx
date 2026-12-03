@@ -37,6 +37,42 @@ function dropGoogleIosInjectedErrors(event) {
   return event;
 }
 
+/**
+ * 407 (Proxy Authentication Required) is returned by a proxy on the user's network,
+ * never by INSPIRE, so there is nothing for us to fix.
+ */
+function dropProxyAuthRequiredErrors(event) {
+  const value = event.exception?.values?.[0]?.value;
+  if (/^Request failed with status code 407$/.test(value)) {
+    return null;
+  }
+  return event;
+}
+
+/**
+ * Some script injected in the page (not ours, not a bundled dependency) dispatches a
+ * fake `unhandledrejection` CustomEvent on window. A real rejection is a trusted
+ * PromiseRejectionEvent, so `isTrusted: false` identifies these. They have no stack
+ * and no reason, so there is nothing actionable in them.
+ */
+function dropSyntheticUnhandledRejections(event) {
+  const type = event.exception?.values?.[0]?.type;
+  // eslint-disable-next-line no-underscore-dangle
+  const serialized = event.extra?.__serialized__;
+  if (type === 'CustomEvent' && serialized?.isTrusted === false) {
+    return null;
+  }
+  return event;
+}
+
+function beforeSend(event) {
+  return (
+    dropGoogleIosInjectedErrors(event) &&
+    dropProxyAuthRequiredErrors(event) &&
+    dropSyntheticUnhandledRejections(event)
+  );
+}
+
 Sentry.init({
   dsn: getConfigFor('REACT_APP_SENTRY_DSN'),
   release: import.meta.env.VITE_APP_VERSION,
@@ -47,6 +83,8 @@ Sentry.init({
     /Object Not Found Matching Id:\d+, MethodName:update, ParamCount:\d+/,
     /Invalid call to runtime\.sendMessage\(\)\. Tab not found\./,
     /^(TypeError: )?Load failed$/,
+    /^(Error: )?uncaught exception: undefined$/,
+    /^(TypeError: )?Failed to resolve module specifier/,
   ],
   denyUrls: [
     /^chrome-extension:\/\//i,
@@ -54,7 +92,7 @@ Sentry.init({
     /^safari-(web-)?extension:\/\//i,
     /^\/\/hidden\/$/,
   ],
-  beforeSend: dropGoogleIosInjectedErrors,
+  beforeSend,
 });
 Sentry.setUser({ id: getClientId() });
 
