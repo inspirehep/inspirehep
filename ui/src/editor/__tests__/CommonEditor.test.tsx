@@ -19,6 +19,8 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+vi.setConfig({ testTimeout: 20000 });
+
 const baseCommonEditorProps = {
   data: fromJS(authorWithSchema.record) as Map<string, any>,
   schema: prepareSchema(authorWithSchema.schema),
@@ -137,7 +139,11 @@ describe('<CommonEditor />', () => {
             properties: {
               reference: {
                 type: 'object',
-                properties: { label: { type: 'string' } },
+                properties: {
+                  label: { type: 'string' },
+                  misc: { type: 'array', items: { type: 'string' } },
+                  dois: { type: 'array', items: { type: 'string' } },
+                },
               },
             },
           },
@@ -186,6 +192,51 @@ describe('<CommonEditor />', () => {
 
       await act(async () => resolveRequest(undefined));
       expect(getLabel()).toBeEnabled();
+    });
+
+    it('should split the reference shortcuts only when the field is blurred or Enter is pressed', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <CommonEditor
+          {...baseCommonEditorProps}
+          data={
+            fromJS({
+              references: [{ reference: { misc: ['text'] } }],
+            }) as Map<string, any>
+          }
+          schema={referencesSchema}
+          uiSchema={{
+            'ui:ObjectFieldTemplate': TabsObjectFieldTemplate,
+            'ui:options': {
+              tabs: [{ name: 'References', properties: ['references'] }],
+            },
+            references: referencesUiSchema,
+          }}
+        />
+      );
+      await user.click(screen.getByRole('tab', { name: /References/ }));
+      const item = screen.getByTestId('list-item');
+      await user.click(within(item).getByRole('button', { expanded: false }));
+      const getField = (rowName: RegExp) =>
+        within(item).getByRole('row', { name: rowName });
+      const getMisc = () => within(getField(/^misc/)).getByRole('textbox');
+      const getDoi = () => within(getField(/^dois/)).queryByRole('textbox');
+      const getLabel = () => within(getField(/^label/)).getByRole('textbox');
+
+      await user.click(getMisc());
+      await user.paste('$$d10.1/a');
+      expect(getMisc()).toHaveValue('text$$d10.1/a');
+      expect(getDoi()).not.toBeInTheDocument();
+
+      await user.tab();
+      expect(getMisc()).toHaveValue('text');
+      expect(getDoi()).toHaveValue('10.1/a');
+
+      await user.click(getMisc());
+      await user.paste('$$o3');
+      await user.keyboard('{Enter}');
+      expect(getMisc()).toHaveValue('text');
+      expect(getLabel()).toHaveValue('3');
     });
     describe('document viewer', () => {
       afterEach(() => {

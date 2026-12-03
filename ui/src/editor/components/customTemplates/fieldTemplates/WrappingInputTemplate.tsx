@@ -41,8 +41,9 @@ function WrappingInputTemplate(props: BaseInputTemplateProps) {
     return <AntdBaseInputTemplate {...props} />;
   }
 
-  const { readonlyAsDisabled = true } = registry.formContext as {
+  const { readonlyAsDisabled = true, onFieldEnter } = registry.formContext as {
     readonlyAsDisabled?: boolean;
+    onFieldEnter?: (fieldId: string) => void;
   };
 
   const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) =>
@@ -76,6 +77,7 @@ function WrappingInputTemplate(props: BaseInputTemplateProps) {
       onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
         if (event.key === 'Enter') {
           event.preventDefault();
+          onFieldEnter?.(id);
         }
       }}
       aria-describedby={ariaDescribedByIds(id)}

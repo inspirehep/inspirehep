@@ -10,6 +10,7 @@ import { flushSync } from 'react-dom';
 import { ConfigProvider } from 'antd';
 import { AntdFastForm as Form } from './FastForm';
 import FetchingRecordError from './FetchingRecordError';
+import { splitReferenceAtField } from '../utils/splitReferenceFields';
 import pruneEmptyObjects from '../utils/pruneEmptyObjects';
 import trimStrings from '../utils/trimStrings';
 import {
@@ -248,6 +249,17 @@ const CommonEditor = ({
     setFormData(nextFormData);
   };
 
+  const splitFieldReference = (fieldId: string) => {
+    if (isViewingRevision) {
+      return;
+    }
+    const splitFormData = splitReferenceAtField(formDataRef.current, fieldId);
+    if (splitFormData !== formDataRef.current) {
+      saveInHistoryIfNotFocusedOnATypingField();
+      setFormData(splitFormData);
+    }
+  };
+
   const onUndo = () => {
     isTypingGroupOpenRef.current = false;
     const previousInHistory = historyRef.current.pop();
@@ -337,6 +349,8 @@ const CommonEditor = ({
                 onChange={({ formData: nextFormData }: { formData: any }) =>
                   onFormChange(nextFormData)
                 }
+                onBlur={splitFieldReference}
+                formContext={{ onFieldEnter: splitFieldReference }}
                 uiSchema={getUiSchema?.(formData) ?? uiSchema}
                 templates={TEMPLATES}
                 widgets={WIDGETS}
