@@ -2,7 +2,7 @@ import uuid
 import pytest
 from copy import deepcopy
 from unittest.mock import Mock, patch
-from requests.exceptions import RequestException
+from requests.exceptions import ReadTimeout, RequestException
 from django.db import transaction
 from django.urls import reverse
 from backoffice.common.constants import WORKFLOW_DAGS
@@ -116,6 +116,23 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
         self.assertEqual(json_response["workflow_type"], data["workflow_type"])
         self.assertIn("id", json_response)
 
+    @patch("backoffice.common.airflow_utils.requests.post", side_effect=ReadTimeout)
+    def test_create_hep_persists_workflow_if_airflow_times_out(self, mock_post):
+        self.api_client.force_authenticate(user=self.curator)
+        hep_data = hep_data_valid()
+        data = {
+            "workflow_type": HepWorkflowType.HEP_CREATE,
+            "status": HepStatusChoices.RUNNING,
+            "data": hep_data,
+        }
+
+        response = self.api_client.post(self.endpoint, format="json", data=data)
+
+        self.assertEqual(response.status_code, 201)
+        mock_post.assert_called()
+        workflow_id = response.json()["id"]
+        self.assertEqual(HepWorkflow.objects.get(pk=workflow_id).data, hep_data)
+
     @patch(
         "backoffice.hep.api.views.is_another_hep_submission_running",
         return_value=True,
@@ -143,7 +160,7 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
         "backoffice.hep.api.views.is_another_hep_submission_running",
         return_value=True,
     )
-    @patch("backoffice.hep.api.views.trigger_hep_workflow_initialization.delay")
+    @patch("backoffice.common.tasks.trigger_workflow_initialization.delay")
     def test_create_non_submission_skips_matching_submission_check(
         self, mock_trigger_workflow, mock_is_running
     ):
@@ -160,7 +177,7 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
         mock_is_running.assert_not_called()
         mock_trigger_workflow.assert_called_once()
 
-    @patch("backoffice.hep.api.views.trigger_hep_workflow_initialization")
+    @patch("backoffice.common.tasks.trigger_workflow_initialization")
     def test_create_hep_initializes_synchronously_if_broker_is_unavailable(
         self, mock_trigger_workflow
     ):
@@ -177,13 +194,13 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
         self.assertEqual(response.status_code, 201)
         workflow_id = response.json()["id"]
         mock_trigger_workflow.delay.assert_called_once_with(
-            workflow_id, data["workflow_type"]
+            workflow_id, data["workflow_type"], None
         )
         mock_trigger_workflow.assert_called_once_with(
-            workflow_id, data["workflow_type"]
+            workflow_id, data["workflow_type"], None
         )
 
-    @patch("backoffice.hep.api.views.trigger_hep_workflow_initialization.delay")
+    @patch("backoffice.common.tasks.trigger_workflow_initialization.delay")
     def test_create_hep_initializes_only_after_transaction_commits(
         self, mock_trigger_workflow
     ):
@@ -200,10 +217,10 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
             mock_trigger_workflow.assert_not_called()
 
         mock_trigger_workflow.assert_called_once_with(
-            response.json()["id"], data["workflow_type"]
+            response.json()["id"], data["workflow_type"], None
         )
 
-    @patch("backoffice.hep.api.views.trigger_hep_workflow_initialization.delay")
+    @patch("backoffice.common.tasks.trigger_workflow_initialization.delay")
     def test_create_hep_removes_null_characters(self, mock_trigger_workflow):
         self.api_client.force_authenticate(user=self.curator)
         hep_data = hep_data_valid()
@@ -248,10 +265,8 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
             instance=created_workflow
         )
 
-    @patch("backoffice.hep.api.views.trigger_hep_workflow_initialization.delay")
-    def test_create_hep_publisher_workflow(
-        self, mock_trigger_hep_workflow_initialization
-    ):
+    @patch("backoffice.common.tasks.trigger_workflow_initialization.delay")
+    def test_create_hep_publisher_workflow(self, mock_trigger_workflow_initialization):
         self.api_client.force_authenticate(user=self.curator)
 
         data = {
@@ -267,8 +282,8 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
         self.assertEqual(json_response["data"], {**data["data"]})
         self.assertEqual(json_response["workflow_type"], data["workflow_type"])
         self.assertIn("id", json_response)
-        mock_trigger_hep_workflow_initialization.assert_called_once_with(
-            json_response["id"], data["workflow_type"]
+        mock_trigger_workflow_initialization.assert_called_once_with(
+            json_response["id"], data["workflow_type"], None
         )
 
     @patch("backoffice.common.signals.delete_from_registry_after_commit")
@@ -292,9 +307,9 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
         self.assertEqual(deleted_instance.pk, workflow_id)
         self.assertEqual(deleted_instance.workflow_type, workflow_type)
 
-    @patch("backoffice.hep.api.views.trigger_hep_workflow_initialization.delay")
+    @patch("backoffice.common.tasks.trigger_workflow_initialization.delay")
     def test_create_hep_publisher_update_workflow(
-        self, mock_trigger_hep_workflow_initialization
+        self, mock_trigger_workflow_initialization
     ):
         self.api_client.force_authenticate(user=self.curator)
 
@@ -311,8 +326,8 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
         self.assertEqual(json_response["data"], {**data["data"]})
         self.assertEqual(json_response["workflow_type"], data["workflow_type"])
         self.assertIn("id", json_response)
-        mock_trigger_hep_workflow_initialization.assert_called_once_with(
-            json_response["id"], data["workflow_type"]
+        mock_trigger_workflow_initialization.assert_called_once_with(
+            json_response["id"], data["workflow_type"], None
         )
 
     @pytest.mark.vcr

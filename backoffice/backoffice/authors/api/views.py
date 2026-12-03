@@ -9,6 +9,7 @@ from drf_spectacular.utils import (
 )
 from rest_framework import status, viewsets
 from rest_framework.response import Response
+from backoffice.common.tasks import schedule_workflow_initialization
 from backoffice.authors.utils import (
     add_author_decision,
     is_another_author_running,
@@ -36,7 +37,6 @@ from backoffice.authors.models import (
     AuthorWorkflowTicket,
 )
 from backoffice.common.views import BaseWorkflowViewSet
-from backoffice.common.constants import WORKFLOW_DAGS
 from requests.exceptions import RequestException
 from backoffice.common import airflow_utils
 from backoffice.common.utils import (
@@ -220,24 +220,14 @@ class AuthorWorkflowViewSet(BaseWorkflowViewSet):
             )
 
         workflow = serializer.save()
-        logger.info(
-            "Trigger Airflow DAG: %s for %s",
-            WORKFLOW_DAGS[workflow.workflow_type].initialize,
+        workflow_data = serializer.data
+
+        schedule_workflow_initialization(
             workflow.id,
+            workflow.workflow_type,
+            workflow_data,
         )
-        try:
-            airflow_utils.trigger_airflow_dag(
-                WORKFLOW_DAGS[workflow.workflow_type].initialize,
-                str(workflow.id),
-                workflow=serializer.data,
-            )
-        except RequestException as e:
-            return handle_request_exception(
-                "Error triggering Airflow DAG run with id %s",
-                e,
-                workflow.id,
-            )
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(workflow_data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"])
     def resolve(self, request, pk=None):
