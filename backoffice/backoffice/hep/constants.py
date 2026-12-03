@@ -126,11 +126,3 @@ HEP_EXCLUSIVE_RESOLUTIONS = (
 class HepJournalCoverage(models.TextChoices):
     FULL = "full", "Full"
     PARTIAL = "partial", "Partial"
-
-
-class HepCreateDags(models.TextChoices):
-    initialize = "hep_create_dag", "initialize"
-
-
-class HepManualMergeDags(models.TextChoices):
-    initialize = "hep_manual_merge_dag", "initialize"

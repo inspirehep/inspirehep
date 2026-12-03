@@ -15,7 +15,6 @@ from backoffice.authors.api.serializers import (
 from rest_framework import status
 from backoffice.authors.models import AuthorWorkflowTicket
 from backoffice.authors.constants import (
-    AuthorCreateDags,
     AuthorResolutions,
     AuthorStatusChoices,
     AuthorWorkflowType,
@@ -45,7 +44,7 @@ class TestAuthorWorkflowViewSet(BaseTransactionTestCase):
         )
 
         airflow_utils.trigger_airflow_dag(
-            WORKFLOW_DAGS[self.workflow.workflow_type].initialize,
+            WORKFLOW_DAGS[self.workflow.workflow_type],
             self.workflow.id,
             data=self.workflow.data,
         )
@@ -53,7 +52,7 @@ class TestAuthorWorkflowViewSet(BaseTransactionTestCase):
     def tearDown(self):
         super().tearDown()
         airflow_utils.delete_workflow_dag(
-            WORKFLOW_DAGS[self.workflow.workflow_type].initialize, self.workflow.id
+            WORKFLOW_DAGS[self.workflow.workflow_type], self.workflow.id
         )
 
     @pytest.mark.vcr
@@ -479,20 +478,23 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
     @pytest.mark.vcr
     def test_delete(self):
         self.api_client.force_authenticate(user=self.curator)
-        airflow_utils.trigger_airflow_dag(
-            AuthorCreateDags.initialize, str(self.workflow.id)
-        )
-        assert airflow_utils.find_executed_dags(
-            self.workflow.id, self.workflow.workflow_type
-        )
+        dag_id = WORKFLOW_DAGS[self.workflow.workflow_type]
+        airflow_utils.trigger_airflow_dag(dag_id, str(self.workflow.id))
 
         url = reverse("api:authors-detail", kwargs={"pk": self.workflow.id})
         response = self.api_client.delete(url)
 
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
-        assert (
-            airflow_utils.find_executed_dags(
-                self.workflow.id, self.workflow.workflow_type
-            )
-            == {}
-        )
+        assert not AuthorWorkflow.objects.filter(id=self.workflow.id).exists()
+        _, status_code = airflow_utils.delete_workflow_dag(dag_id, self.workflow.id)
+        assert status_code == status.HTTP_404_NOT_FOUND
+
+    @pytest.mark.vcr
+    def test_delete_without_dag_run(self):
+        self.api_client.force_authenticate(user=self.curator)
+
+        url = reverse("api:authors-detail", kwargs={"pk": self.workflow.id})
+        response = self.api_client.delete(url)
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        assert not AuthorWorkflow.objects.filter(id=self.workflow.id).exists()

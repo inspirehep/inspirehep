@@ -651,7 +651,7 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
 
     @pytest.mark.vcr
     def test_discard(self):
-        dag_id = WORKFLOW_DAGS[self.workflow.workflow_type].initialize
+        dag_id = WORKFLOW_DAGS[self.workflow.workflow_type]
 
         self.content, self.status_code = airflow_utils.trigger_airflow_dag(
             dag_id, str(self.workflow.id)
@@ -675,7 +675,7 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
 
     @pytest.mark.vcr
     def test_block(self):
-        dag_id = WORKFLOW_DAGS[self.workflow.workflow_type].initialize
+        dag_id = WORKFLOW_DAGS[self.workflow.workflow_type]
 
         self.content, self.status_code = airflow_utils.trigger_airflow_dag(
             dag_id, str(self.workflow.id)
@@ -701,7 +701,7 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
         self.workflow.status = HepStatusChoices.ERROR
         self.workflow.save()
 
-        dag_id = WORKFLOW_DAGS[self.workflow.workflow_type].initialize
+        dag_id = WORKFLOW_DAGS[self.workflow.workflow_type]
 
         self.content, self.status_code = airflow_utils.trigger_airflow_dag(
             dag_id, str(self.workflow.id)

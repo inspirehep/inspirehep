@@ -2,7 +2,6 @@ import logging
 from os import environ
 
 import requests
-from rest_framework import status
 import json
 from django.core.serializers.json import DjangoJSONEncoder
 
@@ -96,7 +95,7 @@ def mark_airflow_dag_run_as_success(workflow, note=""):
         "note": note,
     }
 
-    dag_id = WORKFLOW_DAGS[workflow.workflow_type].initialize
+    dag_id = WORKFLOW_DAGS[workflow.workflow_type]
 
     url = f"{AIRFLOW_BASE_URL}/api/v2/dags/{dag_id}/dagRuns/{str(workflow.id)}"
     logger.info(
@@ -143,29 +142,10 @@ def clear_airflow_dag_run(dag_id, workflow_id, only_failed=False):
     return response.content, response.status_code
 
 
-def find_executed_dags(workflow_id, workflow_type):
-    """For a given workflow find dags associated to it.
-
-    :param workflow_id: id of workflow to retrieve executed dags
-    :param workflow_type: type of workflow to retrieve
-    :returns: dictionary with executed dags and their status
-    """
-
-    executed_dags_for_workflow = {}
-    # find dags that were executed
-    for dag_id in WORKFLOW_DAGS[workflow_type]:
-        response = requests.get(
-            f"{AIRFLOW_BASE_URL}/api/v2/dags/{dag_id}/dagRuns/{workflow_id}",
-            headers=AIRFLOW_HEADERS,
-        )
-        if response.status_code == status.HTTP_200_OK:
-            executed_dags_for_workflow[dag_id] = response.json()
-
-    return executed_dags_for_workflow
-
-
 def delete_workflow_dag(dag_id, workflow_id):
     """Delete dag run.
+
+    A missing dag run is not an error: a warning is logged and nothing is raised.
 
     :param dag_id: dag to be removed
     :param workflow_id: id of workflow whose dag execution should be deleted
@@ -175,17 +155,12 @@ def delete_workflow_dag(dag_id, workflow_id):
     url = f"{AIRFLOW_BASE_URL}/api/v2/dags/{dag_id}/dagRuns/{str(workflow_id)}"
     logger.info("Deleting DAG %s with id %s", dag_id, str(workflow_id))
     response = requests.delete(url, headers=AIRFLOW_HEADERS)
+    if response.status_code == requests.codes.not_found:
+        logger.warning(
+            "DAG run not found, nothing to delete: DAG %s with id %s",
+            dag_id,
+            str(workflow_id),
+        )
+        return response.content, response.status_code
     response.raise_for_status()
     return response.content, response.status_code
-
-
-def delete_workflow_dag_runs(workflow_id, workflow_type):
-    """Deletes runs of a given workflow.
-
-    :param workflow_id: workflow_id  for dags that should be deleted
-    :param workflow_type: type of workflow whose runs will be deleted
-    """
-    executed_dags_for_workflow = find_executed_dags(workflow_id, workflow_type)
-
-    for dag_id, _ in executed_dags_for_workflow.items():
-        delete_workflow_dag(dag_id, str(workflow_id))

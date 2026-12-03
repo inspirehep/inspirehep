@@ -1,6 +1,8 @@
 import uuid
 import json
 import pytest
+import requests
+from unittest.mock import patch
 from backoffice.common import airflow_utils
 from backoffice.authors.constants import AuthorWorkflowType
 from backoffice.common.constants import WORKFLOW_DAGS
@@ -12,7 +14,7 @@ class TestAirflowUtils(TransactionTestCase):
     def setUp(self):
         self.workflow_id = uuid.UUID(int=1)
         self.workflow_type = AuthorWorkflowType.AUTHOR_CREATE
-        self.dag_id = WORKFLOW_DAGS[self.workflow_type].initialize
+        self.dag_id = WORKFLOW_DAGS[self.workflow_type]
         self.extra_data = {"test": "test"}
         self.workflow_serialized = {"id": "id"}
 
@@ -37,14 +39,6 @@ class TestAirflowUtils(TransactionTestCase):
         self.assertEqual(json_content["conf"]["workflow"], self.workflow_serialized)
 
     @pytest.mark.vcr
-    def test_find_executed_dags(self):
-        executed_dags_for_workflow = airflow_utils.find_executed_dags(
-            self.workflow_id, self.workflow_type
-        )
-
-        self.assertIn(self.dag_id, executed_dags_for_workflow)
-
-    @pytest.mark.vcr
     def test_delete_workflow_dag(self):
         _, status_code = airflow_utils.delete_workflow_dag(
             self.dag_id, self.workflow_id
@@ -52,11 +46,19 @@ class TestAirflowUtils(TransactionTestCase):
         self.assertEqual(status_code, 204)
 
     @pytest.mark.vcr
-    def test_delete_workflow_dag_error(self):
-        with self.assertRaises(RequestException) as context:
-            airflow_utils.delete_workflow_dag("THISISNOTVALID", self.workflow_id)
-        self.assertEqual(context.exception.response.status_code, 404)
+    def test_delete_workflow_dag_not_found(self):
+        _, status_code = airflow_utils.delete_workflow_dag(
+            "THISISNOTVALID", self.workflow_id
+        )
+        self.assertEqual(status_code, 404)
 
     @pytest.mark.vcr
-    def test_delete_workflow_dag_runs(self):
-        airflow_utils.delete_workflow_dag_runs(self.workflow_id, self.workflow_type)
+    def test_delete_workflow_dag_error(self):
+        response = requests.Response()
+        response.status_code = 500
+        with (
+            patch.object(airflow_utils.requests, "delete", return_value=response),
+            self.assertRaises(RequestException) as context,
+        ):
+            airflow_utils.delete_workflow_dag(self.dag_id, self.workflow_id)
+        self.assertEqual(context.exception.response.status_code, 500)

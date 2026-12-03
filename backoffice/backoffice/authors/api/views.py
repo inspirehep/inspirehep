@@ -193,7 +193,9 @@ class AuthorWorkflowViewSet(BaseWorkflowViewSet):
 
     def perform_destroy(self, instance):
         try:
-            airflow_utils.delete_workflow_dag_runs(instance.id, instance.workflow_type)
+            airflow_utils.delete_workflow_dag(
+                WORKFLOW_DAGS[instance.workflow_type], instance.id
+            )
         except RequestException as e:
             return handle_request_exception(
                 "Error deleting Airflow DAGs for workflow %s",
@@ -222,12 +224,12 @@ class AuthorWorkflowViewSet(BaseWorkflowViewSet):
         workflow = serializer.save()
         logger.info(
             "Trigger Airflow DAG: %s for %s",
-            WORKFLOW_DAGS[workflow.workflow_type].initialize,
+            WORKFLOW_DAGS[workflow.workflow_type],
             workflow.id,
         )
         try:
             airflow_utils.trigger_airflow_dag(
-                WORKFLOW_DAGS[workflow.workflow_type].initialize,
+                WORKFLOW_DAGS[workflow.workflow_type],
                 str(workflow.id),
                 workflow=serializer.data,
             )

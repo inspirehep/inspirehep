@@ -143,7 +143,7 @@ class BaseWorkflowViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        dag_id = WORKFLOW_DAGS[workflow.workflow_type].initialize
+        dag_id = WORKFLOW_DAGS[workflow.workflow_type]
 
         try:
             airflow_utils.clear_airflow_dag_run(
