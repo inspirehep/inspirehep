@@ -51,7 +51,7 @@ from backoffice.hep.api.renderers import (
     HepBackofficeUIBrowsableRenderer,
     HepBackofficeUIRenderer,
 )
-from backoffice.hep.tasks import trigger_hep_workflow_initialization
+from backoffice.common.tasks import schedule_workflow_initialization
 from backoffice.hep.constants import (
     ERROR_STATUSES,
     HepStatusChoices,
@@ -163,21 +163,10 @@ class HepWorkflowViewSet(BaseWorkflowViewSet):
 
         workflow = serializer.save()
 
-        def _initialize():
-            try:
-                trigger_hep_workflow_initialization.delay(
-                    str(workflow.id), workflow.workflow_type
-                )
-            except Exception:
-                logger.exception(
-                    "Broker unavailable, triggering DAG inline for workflow %s",
-                    workflow.id,
-                )
-                trigger_hep_workflow_initialization(
-                    str(workflow.id), workflow.workflow_type
-                )
-
-        transaction.on_commit(_initialize)
+        schedule_workflow_initialization(
+            workflow.id,
+            workflow.workflow_type,
+        )
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"])
