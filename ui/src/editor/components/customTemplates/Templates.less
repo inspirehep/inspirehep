@@ -185,3 +185,19 @@ tr:has(> .editor-array__cell > .latex-field)
     color: #16a085;
   }
 }
+
+.editor-tabs {
+  > .ant-tabs-nav {
+    position: sticky;
+    top: calc(55px + var(--editor-error-list-height, 0px));
+    z-index: 998;
+    box-sizing: border-box;
+    height: 46px;
+    margin-bottom: 0;
+    background-color: #fff;
+  }
+
+  .editor-list__toolbar {
+    top: calc(55px + 46px + var(--editor-error-list-height, 0px));
+  }
+}

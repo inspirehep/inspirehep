@@ -1,7 +1,8 @@
 import { DownOutlined, UpOutlined } from '@ant-design/icons';
 import { ErrorListProps } from '@rjsf/utils';
 import { Alert, Button } from 'antd';
-import { useState } from 'react';
+import type { AlertRef } from 'antd/es/alert/Alert';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { getTabNameForErrorPath, useEditorTab } from '../../EditorTabContext';
 
@@ -11,6 +12,28 @@ const ID_SEPARATOR = '_';
 function ErrorListTemplate({ errors, uiSchema }: ErrorListProps) {
   const { setActiveTab } = useEditorTab();
   const [isExtended, setIsExtended] = useState(false);
+  const alertRef = useRef<AlertRef>(null);
+
+  useEffect(() => {
+    const element = alertRef.current?.nativeElement;
+    const root = document.documentElement;
+    if (!element || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const updateErrorListHeightProperty = () =>
+      root.style.setProperty(
+        '--editor-error-list-height',
+        `${element.offsetHeight}px`
+      );
+    updateErrorListHeightProperty();
+    const observer = new ResizeObserver(updateErrorListHeightProperty);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--editor-error-list-height');
+    };
+  }, []);
+
   const errorsToBeDisplayed = errors.filter((error) => error.name !== 'if');
   const numberOfErrors = errorsToBeDisplayed.length;
 
@@ -38,6 +61,7 @@ function ErrorListTemplate({ errors, uiSchema }: ErrorListProps) {
 
   return (
     <Alert
+      ref={alertRef}
       className="editor-error-list"
       type="error"
       showIcon
