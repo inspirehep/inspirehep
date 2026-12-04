@@ -20,6 +20,8 @@ const renderHeaderWithProps = (overrides: Partial<HeaderProps> = {}) => {
       onSave={vi.fn()}
       onUndo={vi.fn()}
       canUndo={false}
+      isAdminMode={false}
+      onAdminModeChange={vi.fn()}
       dispatch={vi.fn()}
       {...overrides}
     />
@@ -51,6 +53,18 @@ const otherRevision2 = {
 };
 
 describe('Header', () => {
+  it('should toggle admin mode with the checkbox', async () => {
+    const user = userEvent.setup();
+    const onAdminModeChange = vi.fn();
+
+    renderHeaderWithProps({ onAdminModeChange });
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Enable Admin Mode' })
+    );
+
+    expect(onAdminModeChange).toHaveBeenCalledWith(true);
+  });
+
   it('should display last edition information and other revisions dropdown', async () => {
     const user = userEvent.setup();
 

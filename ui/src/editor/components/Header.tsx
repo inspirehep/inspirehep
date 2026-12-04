@@ -1,4 +1,4 @@
-import { Button, Tooltip } from 'antd';
+import { Button, Checkbox, Tooltip } from 'antd';
 import { Action } from 'redux';
 import { ThunkDispatch } from 'redux-thunk';
 import { useEffect, useState } from 'react';
@@ -34,6 +34,8 @@ export type HeaderProps = {
   type: string;
   onUndo: () => void;
   canUndo: boolean;
+  isAdminMode: boolean;
+  onAdminModeChange: (isAdminMode: boolean) => void;
   onSave: (options?: { redirect?: boolean }) => Promise<boolean>;
   dispatch: ThunkDispatch<RootState, HttpClientWrapper, Action>;
   withRevisions: false | HeaderWithRevisionProps;
@@ -45,6 +47,8 @@ const Header = ({
   type,
   onUndo,
   canUndo,
+  isAdminMode,
+  onAdminModeChange,
   onSave,
   dispatch,
   withRevisions,
@@ -156,6 +160,15 @@ const Header = ({
       </div>
 
       <div className="rightContainer">
+        <Tooltip title="Allows editing all fields (use with care)">
+          <Checkbox
+            className="adminModeCheckbox"
+            checked={isAdminMode}
+            onChange={(event) => onAdminModeChange(event.target.checked)}
+          >
+            Enable Admin Mode
+          </Checkbox>
+        </Tooltip>
         <TicketsContainer
           controlNumber={controlNumber}
           dispatchAction={dispatch}
