@@ -13,6 +13,7 @@ import FetchingRecordError from './FetchingRecordError';
 import { splitReferenceAtField } from '../utils/splitReferenceFields';
 import pruneEmptyObjects from '../utils/pruneEmptyObjects';
 import trimStrings from '../utils/trimStrings';
+import stripReadonlyFromUiSchema from '../utils/stripReadonlyFromUiSchema';
 import {
   resetRecordRevisionData,
   uploadDocument,
@@ -136,6 +137,7 @@ const CommonEditor = ({
   );
 
   const [activeTab, setActiveTab] = useState(DEFAULT_TAB_NAME);
+  const [isAdminMode, setIsAdminMode] = useState(false);
 
   const [isViewerOpen, setIsViewerOpen] = useState(true);
   const [viewerWidth, setViewerWidth] = useState(getDefaultViewerWidth);
@@ -222,6 +224,15 @@ const CommonEditor = ({
         whileLocked(dispatch(extractAuthors(source))),
     };
   }, [dispatch]);
+
+  const baseUiSchema = getUiSchema?.(formData) ?? uiSchema;
+  const effectiveUiSchema = useMemo(
+    () =>
+      isAdminMode && baseUiSchema
+        ? stripReadonlyFromUiSchema(baseUiSchema)
+        : baseUiSchema,
+    [isAdminMode, baseUiSchema]
+  );
 
   const tabContextValue = useMemo(
     () => ({ activeTab, setActiveTab }),
@@ -323,6 +334,8 @@ const CommonEditor = ({
         }
         onSave={onSave}
         onUndo={onUndo}
+        isAdminMode={isAdminMode}
+        onAdminModeChange={setIsAdminMode}
         canUndo={historyRef.current.length > 0}
         dispatch={dispatch}
         documentViewer={
@@ -351,7 +364,7 @@ const CommonEditor = ({
                 }
                 onBlur={splitFieldReference}
                 formContext={{ onFieldEnter: splitFieldReference }}
-                uiSchema={getUiSchema?.(formData) ?? uiSchema}
+                uiSchema={effectiveUiSchema}
                 templates={TEMPLATES}
                 widgets={WIDGETS}
                 className="editor-form"
