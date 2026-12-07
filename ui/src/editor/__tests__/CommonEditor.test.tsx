@@ -76,6 +76,46 @@ describe('<CommonEditor />', () => {
     });
   });
 
+  describe('admin mode', () => {
+    const renderEditorWithReadonlyField = () =>
+      renderWithProviders(
+        <CommonEditor
+          {...baseCommonEditorProps}
+          data={fromJS({ legacy_version: '1.0' }) as Map<string, any>}
+          schema={{
+            type: 'object',
+            properties: { legacy_version: { type: 'string' } },
+          }}
+          uiSchema={{
+            legacy_version: {
+              'ui:title': 'legacy version',
+              'ui:options': { readonly: true },
+            },
+          }}
+        />
+      );
+
+    it('should enable update of readonly field on admin mode', async () => {
+      const user = userEvent.setup();
+      renderEditorWithReadonlyField();
+      const input = screen.getByRole('textbox');
+      expect(input).toBeDisabled();
+
+      await user.click(
+        screen.getByRole('checkbox', { name: 'Enable Admin Mode' })
+      );
+      expect(input).toBeEnabled();
+
+      await user.type(input, '1');
+      expect(input).toHaveValue('1.01');
+
+      await user.click(
+        screen.getByRole('checkbox', { name: 'Enable Admin Mode' })
+      );
+      expect(input).toBeDisabled();
+    });
+  });
+
   describe('undo', () => {
     it('should undo all keystrokes in the same field at once on click undo', async () => {
       const user = userEvent.setup();
