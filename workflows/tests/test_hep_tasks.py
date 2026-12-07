@@ -3727,6 +3727,49 @@ class Test_HEPCreateDAG:
             "$ref" in workflow_result["data"]["authors"][0]["affiliations"][0]["record"]
         )
 
+    @pytest.mark.vcr
+    def test_link_institutions_with_affiliations_dedupes_affiliations(self):
+        workflow_data = {
+            "id": self.workflow_id,
+            "data": {
+                "titles": [{"title": "test affiliation"}],
+                "authors": [
+                    {
+                        "full_name": "Test, Aff.",
+                        "affiliations": [
+                            {
+                                "value": "Warsaw U.",
+                                "record": {
+                                    "$ref": "http://localhost:8000/api/institutions/902726"
+                                },
+                            },
+                            {"value": "Warsaw U."},
+                        ],
+                    }
+                ],
+                "document_type": [
+                    "article",
+                ],
+                "_collections": ["Literature"],
+            },
+            "workflow_type": HEP_CREATE,
+            "status": STATUS_RUNNING,
+        }
+        self.s3_store.write_workflow(workflow_data)
+
+        task_test(
+            self.dag, "postprocessing.link_institutions_with_affiliations", self.context
+        )
+
+        workflow_result = self.s3_store.read_workflow(self.workflow_id)
+
+        assert workflow_result["data"]["authors"][0]["affiliations"] == [
+            {
+                "value": "Warsaw U.",
+                "record": {"$ref": "http://localhost:8000/api/institutions/902726"},
+            }
+        ]
+
     def test_link_institutions_with_affiliations_no_authors(self):
         workflow_data = {
             "id": self.workflow_id,

@@ -2,6 +2,7 @@ from airflow.sdk import task
 from airflow.task.trigger_rule import TriggerRule
 from hooks.inspirehep.inspire_http_hook import InspireHttpHook
 from include.utils.s3 import S3JsonStore
+from inspire_utils.dedupers import dedupe_list
 from inspire_utils.record import get_value
 
 
@@ -25,6 +26,10 @@ def link_institutions_with_affiliations(**context):
     updated_authors = authors_json.get("authors", [])
     if not updated_authors:
         return
+
+    for author in updated_authors:
+        if author.get("affiliations"):
+            author["affiliations"] = dedupe_list(author["affiliations"])
 
     workflow_data["data"]["authors"] = updated_authors
 
