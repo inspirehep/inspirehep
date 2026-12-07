@@ -126,10 +126,87 @@ describe('FastForm', () => {
       { label: 'default' },
       { label: 'default' },
     ]);
-    expect(
-      formDataKeysGivenToRjsf().some((keys: string[]) =>
-        keys.includes('references')
-      )
-    ).toBe(true);
+    // only the new items get their defaults, not the whole list through rjsf
+    formDataKeysGivenToRjsf().forEach((keys: string[]) =>
+      expect(keys).not.toContain('references')
+    );
+  });
+
+  it('computes the defaults of the new items only when the list is replaced', () => {
+    renderForm();
+    act(() => {
+      formRef.current.setFieldValue('references', [{}, {}]);
+    });
+    const afterReplace = latestFormData.references;
+    act(() => {
+      formRef.current.setFieldValue('references', [
+        afterReplace[1],
+        afterReplace[0],
+        {},
+      ]);
+    });
+
+    expect(latestFormData.references).toEqual([
+      { label: 'default' },
+      { label: 'default' },
+      { label: 'default' },
+    ]);
+    expect(latestFormData.references[0]).toBe(afterReplace[1]);
+    expect(latestFormData.references[1]).toBe(afterReplace[0]);
+  });
+
+  describe('applying a change', () => {
+    it('keeps the identity of everything off the changed path', async () => {
+      const references = Array.from({ length: 3 }, () => ({ label: 'x' }));
+      render(
+        <AntdFastForm
+          schema={schema}
+          validator={validator}
+          formData={{ title: 'title', references }}
+          onChange={({ formData }: any) => {
+            latestFormData = formData;
+          }}
+        />
+      );
+
+      await userEvent.type(screen.getAllByLabelText('Label')[0], '!');
+      const afterFirstChange = latestFormData;
+      await userEvent.type(screen.getAllByLabelText('Label')[0], '?');
+
+      expect(latestFormData.references[0].label).toBe('x!?');
+      expect(latestFormData.references[1]).toBe(afterFirstChange.references[1]);
+      expect(latestFormData.references[2]).toBe(afterFirstChange.references[2]);
+    });
+
+    it('does not mutate the previous form data', async () => {
+      const formData = { title: 'title', references: [{ label: 'x' }] };
+      render(
+        <AntdFastForm
+          schema={schema}
+          validator={validator}
+          formData={formData}
+          onChange={({ formData: next }: any) => {
+            latestFormData = next;
+          }}
+        />
+      );
+
+      await userEvent.type(screen.getByLabelText('Title'), '!');
+      await userEvent.type(screen.getAllByLabelText('Label')[0], '!');
+
+      expect(formData).toEqual({
+        title: 'title',
+        references: [{ label: 'x' }],
+      });
+    });
+
+    it('restores the global structuredClone afterwards', async () => {
+      const original = globalThis.structuredClone;
+      renderForm();
+
+      await userEvent.type(screen.getByLabelText('Title'), '!');
+
+      expect(globalThis.structuredClone).toBe(original);
+    });
   });
 });

@@ -1,5 +1,6 @@
 import { forwardRef, createElement } from 'react';
 import Form from '@rjsf/core';
+import { deepEquals } from '@rjsf/utils';
 import { generateTheme } from '@rjsf/antd';
 
 type FormData = Record<string, any>;
@@ -48,6 +49,26 @@ function restoreLists(
   return restored;
 }
 
+/**
+ * Same result as `structuredClone` for what rjsf does next with the copy
+ * (`setByPath`/`unsetByPath` along `path`), but only the nodes on `path` are
+ * copied: everything else keeps its identity.
+ */
+function cloneAlongPath(root: any, path: ChangePath): any {
+  const shallowCopy = (value: any) =>
+    Array.isArray(value) ? [...value] : { ...value };
+  const copy = shallowCopy(root);
+  path.slice(0, -1).reduce((node: any, segment) => {
+    const child = node?.[segment];
+    if (child === null || typeof child !== 'object') {
+      return undefined;
+    }
+    node[segment] = shallowCopy(child);
+    return node[segment];
+  }, copy);
+  return copy;
+}
+
 const LONG_LISTS = ['references', 'authors'];
 
 /**
@@ -57,23 +78,105 @@ const LONG_LISTS = ['references', 'authors'];
  * changed in a way that needs new defaults.
  */
 class FastForm extends (Form as any) {
-  // Relies on rjsf 6.11.0 internals: `pendingChanges` (removed in 6.11.1) and
-  // the arguments of `getStateFromProps`. FastForm.test.tsx fails on a bump.
+  // Relies on rjsf 6.11.0 internals: `pendingChanges` (removed in 6.11.1), the
+  // arguments of `getStateFromProps` and the `structuredClone` call in
+  // `processPendingChange`. FastForm.test.tsx fails on a bump.
   getStateFromProps(props: any, formData: any, ...otherArguments: any[]) {
     const listsToSkip = this.findListsWithoutNewDefaults(formData);
-    if (listsToSkip.length === 0) {
+    const listsWithNewItems = this.findListsWithNewItems(formData, listsToSkip);
+    const listsLeftOut = [...listsToSkip, ...listsWithNewItems];
+    if (listsLeftOut.length === 0) {
       return super.getStateFromProps(props, formData, ...otherArguments);
     }
 
     const state = super.getStateFromProps(
       props,
-      omitKeys(formData, listsToSkip),
+      omitKeys(formData, listsLeftOut),
       ...otherArguments
     );
-    return {
-      ...state,
-      formData: restoreLists(state.formData, formData, listsToSkip),
-    };
+    const restoredFormData = restoreLists(
+      state.formData,
+      formData,
+      listsLeftOut
+    );
+    listsWithNewItems.forEach((listName) => {
+      restoredFormData[listName] = this.withDefaultsOfNewItems(
+        state,
+        listName,
+        formData[listName]
+      );
+    });
+    return { ...state, formData: restoredFormData };
+  }
+
+  // rjsf does `structuredClone(this.state.formData)` before applying a change,
+  // which is O(size of the record) and gives every author/reference a new
+  // identity, so the deep comparisons that follow (`getSnapshotBeforeUpdate`,
+  // `shouldRender`) cannot short-circuit on `===` either. The clone is swapped
+  // for a copy of the changed path only, for the duration of the call.
+  processPendingChange() {
+    const change = this.pendingChanges?.[0];
+    const formData = this.state?.formData;
+    const rootId = this.state?.fieldPathId?.path?.[0] || '';
+    if (
+      !change ||
+      isChangeOnRecordRoot(change.path, rootId) ||
+      formData === null ||
+      typeof formData !== 'object'
+    ) {
+      super.processPendingChange();
+      return;
+    }
+
+    const originalStructuredClone = globalThis.structuredClone;
+    globalThis.structuredClone = ((value: any, ...rest: any[]) =>
+      value === formData
+        ? cloneAlongPath(formData, change.path)
+        : (originalStructuredClone as any)(value, ...rest)) as any;
+    try {
+      super.processPendingChange();
+    } finally {
+      globalThis.structuredClone = originalStructuredClone;
+    }
+  }
+
+  // A list replaced by an add/delete/move, or given back by an undo
+  private findListsWithNewItems(
+    formData: FormData | undefined,
+    listsToSkip: string[]
+  ) {
+    const previousFormData = this.state?.formData;
+    if (!formData || !previousFormData) {
+      return [];
+    }
+    return LONG_LISTS.filter(
+      (listName) =>
+        !listsToSkip.includes(listName) &&
+        Array.isArray(formData[listName]) &&
+        Array.isArray(previousFormData[listName]) &&
+        this.state.schema?.properties?.[listName]?.items !== undefined
+    );
+  }
+
+  // Defaults are only computed for the items the form does not hold yet
+  private withDefaultsOfNewItems(state: any, listName: string, list: any[]) {
+    const knownItems = new Set(this.state.formData[listName]);
+    const itemsSchema = state.schema.properties[listName].items;
+    return list.map((item) => {
+      if (knownItems.has(item)) {
+        return item;
+      }
+      const itemWithDefaults = state.schemaUtils.getDefaultFormState(
+        itemsSchema,
+        item,
+        false,
+        this.state.initialDefaultsGenerated
+      );
+      // rjsf's ArrayField hands back the items it holds until the list's
+      // content changes, so an item that already had its defaults keeps its
+      // identity
+      return deepEquals(itemWithDefaults, item) ? item : itemWithDefaults;
+    });
   }
 
   private findListsWithoutNewDefaults(formData: FormData | undefined) {
