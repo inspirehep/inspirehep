@@ -117,6 +117,10 @@ function DisplayAsListArrayFieldTemplate({
     [list, getItemBrief, getItemHref, getItemSuffix, needsEdit]
   );
 
+  const fieldTitle = pageSize
+    ? `${displayTitle} (${list.length})`
+    : displayTitle;
+
   return (
     <div className="editor-field">
       <div className="editor-field__label">
@@ -124,7 +128,7 @@ function DisplayAsListArrayFieldTemplate({
           onAddClick={onAddAtEnd}
           onRemoveClick={() => onFieldChange(undefined)}
           disabled={readonly ?? false}
-          title={`${displayTitle} (${list.length})`}
+          title={fieldTitle}
         />
       </div>
       {hasToolbar && (

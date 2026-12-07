@@ -65,7 +65,10 @@ function TabsObjectFieldTemplate(props: ObjectFieldTemplateProps) {
       className="editor-tabs"
       items={items}
       activeKey={activeTab}
-      onChange={setActiveTab}
+      onChange={(key) => {
+        setActiveTab(key);
+        window.scrollTo(0, 0);
+      }}
       tabBarStyle={{ paddingLeft: '30px' }}
     />
   );

@@ -36,7 +36,7 @@ describe('<DisplayAsListArrayFieldTemplate />', () => {
 
     renderWithFieldOnChangeContext(props);
 
-    expect(screen.getByText('Nice items (0)')).toBeVisible();
+    expect(screen.getByText('Nice items')).toBeVisible();
     expect(screen.getByText('item1')).toBeVisible();
     expect(screen.getByText('item2')).toBeVisible();
     expect(screen.getByText('Some error')).toBeVisible();
@@ -50,7 +50,7 @@ describe('<DisplayAsListArrayFieldTemplate />', () => {
     renderWithFieldOnChangeContext(props);
 
     expect(screen.queryByText('Nice items')).not.toBeInTheDocument();
-    expect(screen.getByText('Custom title (0)')).toBeVisible();
+    expect(screen.getByText('Custom title')).toBeVisible();
   });
   it('should call onAddClick on Add new click', async () => {
     const user = userEvent.setup();
@@ -62,7 +62,7 @@ describe('<DisplayAsListArrayFieldTemplate />', () => {
 
     renderWithFieldOnChangeContext(props);
 
-    await user.click(screen.getByText('Authors (0)'));
+    await user.click(screen.getByText('Authors'));
     await user.click(screen.getByRole('button', { name: 'Add new' }));
 
     expect(onAddClick).toHaveBeenCalledTimes(1);
@@ -73,7 +73,7 @@ describe('<DisplayAsListArrayFieldTemplate />', () => {
 
     const { onFieldChange } = renderWithFieldOnChangeContext(props);
 
-    await user.click(screen.getByText('Authors (0)'));
+    await user.click(screen.getByText('Authors'));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(onFieldChange).toHaveBeenCalledWith(undefined);
@@ -89,7 +89,7 @@ describe('<DisplayAsListArrayFieldTemplate />', () => {
 
     renderWithFieldOnChangeContext(props);
 
-    await user.click(screen.getByText('Authors (0)'));
+    await user.click(screen.getByText('Authors'));
 
     expect(
       screen.queryByRole('button', { name: 'Add new' })
@@ -136,7 +136,7 @@ describe('<DisplayAsListArrayFieldTemplate />', () => {
       renderWithFieldOnChangeContext(
         build([linked, unlinked], { showCount: true })
       );
-      expect(screen.getByText('things (2)')).toBeVisible();
+      expect(screen.getByText('things')).toBeVisible();
     });
 
     it('renders no toolbar by default', () => {
