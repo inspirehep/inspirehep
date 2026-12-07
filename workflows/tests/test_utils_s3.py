@@ -122,6 +122,20 @@ class TestS3Hook:
         )
         assert not remaining_keys
 
+    def test_cleanup_prefix_with_wildcard(self):
+        prefix = f"cleanup-test-{uuid.uuid4()}/"
+        tarball_key = f"{prefix}2501.12345.tar.gz"
+        other_key = f"{prefix}workflow.json"
+        for key in [tarball_key, other_key]:
+            self.s3_store.write_object({"test": "data"}, key=key)
+
+        self.s3_store.cleanup_prefix([f"{prefix}*.tar.gz"])
+
+        remaining_keys = self.s3_store.hook.list_keys(
+            bucket_name=self.s3_store.bucket_name, prefix=prefix
+        )
+        assert remaining_keys == [other_key]
+
     def test_move_all_files_for_subdirectory(self):
         src_bucket = Variable.get("s3_desy_input_bucket_name")
         dest_bucket = Variable.get("s3_desy_output_bucket_name")

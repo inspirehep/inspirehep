@@ -173,7 +173,12 @@ class TestLiteratureS3Cleanup:
         )
 
     def write_workflow_files(self, workflow_id):
-        for key in [f"{workflow_id}/plots/plot.json", f"{workflow_id}/workflow.json"]:
+        for key in [
+            f"{workflow_id}/plots/plot.json",
+            f"{workflow_id}/documents/document.json",
+            f"{workflow_id}/2501.12345.tar.gz",
+            f"{workflow_id}/workflow.json",
+        ]:
             self.s3_store.write_object({"test": "data"}, key=key)
 
     def test_soft_cleanup_deletes_prefixes(self, mock_search):

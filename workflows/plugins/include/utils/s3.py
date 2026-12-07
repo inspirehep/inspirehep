@@ -109,8 +109,12 @@ class S3JsonStore:
         return f"{s3_host}/{bucket_name or self.bucket_name}/{key}"
 
     def cleanup_prefix(self, prefixes, bucket_name=None):
+        """Delete all keys matching the given prefixes.
+
+        A prefix may contain '*' wildcards (e.g. 'wf_id/*.tar.gz')
+        """
         bucket = bucket_name or self.bucket_name
         for prefix in prefixes:
-            keys_to_delete = self.hook.list_keys(bucket, prefix)
+            keys_to_delete = self.hook.list_keys(bucket, prefix, apply_wildcard=True)
             if keys_to_delete:
                 self.hook.delete_objects(keys=keys_to_delete, bucket=bucket)

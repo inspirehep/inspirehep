@@ -24,7 +24,10 @@ HARD_RETENTION_DAYS_VARIABLE = "LITERATURE_S3_HARD_RETENTION_DAYS"
             "variable",
         ),
         "prefixes_to_cleanup": Param(
-            ["plots/"], type="array", description="S3 prefixes to clean up"
+            ["plots/", "documents/", "*.tar.gz"],
+            type="array",
+            description="S3 prefixes to clean up inside each workflow folder. "
+            "'*' can be used as a wildcard",
         ),
         "hard_retention_days": Param(
             None,
