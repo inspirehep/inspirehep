@@ -33,6 +33,11 @@ const stateToProps = (state: RootState) => {
     data: recordMetadata,
     schema: schemaFromState ? prepareSchema(schemaFromState.toJS()) : null,
     error: state.editor.getIn(['recordData', 'fetchRecordError']),
+    saveErrorMessage: state.editor.getIn([
+      'recordData',
+      'saveError',
+      'message',
+    ]),
     save: saveRecord,
     withRevisions: {
       revisions: state.editor.getIn(['recordData', 'record_revisions']),
