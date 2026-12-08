@@ -3,6 +3,7 @@
 #
 # inspirehep is free software; you can redistribute it and/or modify it under
 # the terms of the MIT License; see LICENSE file for more details.
+import json
 from unittest import mock
 
 import pytest
@@ -198,8 +199,16 @@ def test_download_file_from_s3_url_wraps_s3_errors(config_mock_fixture):
         "HeadObject",
     )
 
-    with pytest.raises(DownloadFileError):
+    with pytest.raises(DownloadFileError) as excinfo:
         s3.download_file_from_s3_url(url)
+
+    error = excinfo.value
+    assert error.code == 400
+    assert error.errors is None
+    assert "Cannot download file from s3 url" in error.description
+    body = json.loads(error.get_body())
+    assert body["status"] == 400
+    assert body["message"] == error.description
 
     client.head_object.assert_called_once_with(
         Bucket="test-airflow-bucket",
