@@ -51,7 +51,11 @@ class WrongRecordSubclass(RecordsError):
 
 
 class DownloadFileError(RESTException):
-    pass
+    code = 400
+
+    def __init__(self, message="", **kwargs):
+        super().__init__(**kwargs)
+        self.description = message or "Cannot download file."
 
 
 class FileSizeExceededError(RESTException):
