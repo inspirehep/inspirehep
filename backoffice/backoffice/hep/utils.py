@@ -29,6 +29,9 @@ logger = logging.getLogger(__name__)
 
 def get_restored_hep_workflow_type(workflow):
     """Return the workflow type to restore based on current type and source data."""
+    if workflow.workflow_type == HepWorkflowType.HEP_MANUAL_MERGE:
+        return HepWorkflowType.HEP_MANUAL_MERGE
+
     method = get_value(workflow.source_data, "acquisition_source.method", "")
 
     if method == "submitter":

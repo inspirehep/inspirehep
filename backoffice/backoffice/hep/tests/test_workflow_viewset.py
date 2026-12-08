@@ -820,6 +820,33 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
             response.json()["workflow_type"], HepWorkflowType.HEP_PUBLISHER_CREATE
         )
 
+    def test_restore_manual_merge_workflow(self):
+        merged_data = hep_data_valid()
+        self.workflow.data = merged_data
+        self.workflow.source_data = hep_data_valid()
+        self.workflow.workflow_type = HepWorkflowType.HEP_MANUAL_MERGE
+        self.workflow.merge_details = {"conflicts": [{"path": "/titles/0"}]}
+        self.workflow.save()
+        HepDecision.objects.create(
+            workflow=self.workflow,
+            user=self.user,
+            action=HepResolutions.manual_merge_approve,
+        )
+
+        self.api_client.force_authenticate(user=self.curator)
+        url = reverse(
+            "api:hep-restore",
+            kwargs={"pk": self.workflow.id},
+        )
+        response = self.api_client.post(url, format="json")
+
+        self.workflow.refresh_from_db()
+        self.assertFalse(self.workflow.decisions.exists())
+        self.assertIsNone(self.workflow.merge_details)
+        self.assertEqual(
+            response.json()["workflow_type"], HepWorkflowType.HEP_MANUAL_MERGE
+        )
+
     def test_restore_submission_workflow(self):
         source_data = hep_data_valid()
         source_data["acquisition_source"] = {

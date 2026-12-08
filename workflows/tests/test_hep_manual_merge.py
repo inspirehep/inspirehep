@@ -38,6 +38,12 @@ class TestHEPManualMergeDAG:
 
     workflow_id = context["params"]["workflow_id"]
 
+    @patch("literature.hep_manual_merge.WorkflowManagementHook.restore_workflow")
+    def test_restore_workflow(self, mock_restore_workflow):
+        task_test(self.dag, "restore_workflow", self.context)
+
+        mock_restore_workflow.assert_called_once_with(self.workflow_id)
+
     @pytest.mark.vcr
     def test_get_records(self):
         task_test(self.dag, "get_records", self.context)

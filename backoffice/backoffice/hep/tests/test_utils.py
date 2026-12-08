@@ -112,6 +112,16 @@ class TestUtils(TransactionTestCase):
 
         self.assertEqual(restored_type, HepWorkflowType.HEP_PUBLISHER_CREATE)
 
+    def test_get_restored_hep_workflow_type_for_manual_merge(self):
+        workflow = SimpleNamespace(
+            workflow_type=HepWorkflowType.HEP_MANUAL_MERGE,
+            source_data={"acquisition_source": {"method": "submitter"}},
+        )
+
+        restored_type = get_restored_hep_workflow_type(workflow)
+
+        self.assertEqual(restored_type, HepWorkflowType.HEP_MANUAL_MERGE)
+
     def test_get_restored_hep_workflow_type_for_submission(self):
         workflow = SimpleNamespace(
             workflow_type=HepWorkflowType.HEP_UPDATE,
