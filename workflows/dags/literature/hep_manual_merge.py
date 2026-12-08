@@ -51,6 +51,15 @@ def hep_manual_merge_dag():
     inspire_http_hook = InspireHttpHook()
     inspire_http_record_management_hook = InspireHTTPRecordManagementHook()
 
+    @task
+    def restore_workflow(**context):
+        """Drop decisions and merge details left by a previous run.
+
+        Otherwise a full restart would reuse an earlier
+        ``manual_merge_approve`` decision and skip conflict resolution.
+        """
+        workflow_management_hook.restore_workflow(context["params"]["workflow_id"])
+
     @task()
     def get_records(**context):
         workflow_id = context["params"]["workflow_id"]
@@ -196,7 +205,8 @@ def hep_manual_merge_dag():
         workflow_management_hook.update_workflow(workflow_id, workflow_data)
 
     (
-        set_workflow_status_to_running()
+        restore_workflow()
+        >> set_workflow_status_to_running()
         >> get_records()
         >> merge_records()
         >> await_merge_conflicts_resolved()
