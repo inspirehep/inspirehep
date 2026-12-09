@@ -194,21 +194,6 @@ class AuthorWorkflowViewSet(BaseWorkflowViewSet):
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
 
-    def perform_destroy(self, instance):
-        try:
-            airflow_utils.delete_workflow_dag(
-                WORKFLOW_DAGS[instance.workflow_type], instance.id
-            )
-        except RequestException as e:
-            return handle_request_exception(
-                "Error deleting Airflow DAGs for workflow %s",
-                e,
-                instance.id,
-                response_text="Error deleting Airflow DAGs for workflow %s",
-            )
-
-        super().perform_destroy(instance)
-
     def create(self, request):
         serializer = self.serializer_class(data=request.data)
         serializer.is_valid(raise_exception=True)
