@@ -27,6 +27,7 @@ interface Post {
 }
 
 const MOST_RECENT_BLOG_POSTS_URL = `${BLOG_URL}/wp-json/wp/v2/posts?per_page=3`;
+const BLOG_REQUEST_TIMEOUT_MS = 10000;
 
 function renderBlogPost(post: Post) {
   return (
@@ -57,7 +58,10 @@ function renderBlogPost(post: Post) {
 }
 
 const NewsAndUpdates = () => {
-  const [{ data, loading }] = useAxios(MOST_RECENT_BLOG_POSTS_URL);
+  const [{ data, loading }] = useAxios({
+    url: MOST_RECENT_BLOG_POSTS_URL,
+    timeout: BLOG_REQUEST_TIMEOUT_MS,
+  });
 
   return (
     <>

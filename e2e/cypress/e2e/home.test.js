@@ -18,10 +18,16 @@ describe("News and Updates", () => {
       cy.on("uncaught:exception", () => {
         return false;
       });
+      cy.intercept("GET", "https://blog.inspirehep.net/wp-json/wp/v2/posts*").as(
+        "blogPosts",
+      );
       cy.registerRoute();
       cy.visit("/");
       cy.waitForRoute();
-      cy.waitForLoading(80000);
+      cy.wait("@blogPosts", { timeout: 30000 })
+        .its("response.statusCode")
+        .should("equal", 200);
+      cy.waitForLoading();
 
       cy.get('[data-testid="news-post"]').as("newsAndUpdates");
       cy.get("@newsAndUpdates").should("have.length", 3);
