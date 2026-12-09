@@ -3,7 +3,7 @@ import os
 
 import requests
 from django.db import IntegrityError, transaction
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from backoffice.hep.tasks import batch_resolve_workflows
@@ -24,6 +24,7 @@ from backoffice.hep.api.serializers import (
 )
 from rest_framework.decorators import action
 from backoffice.common.views import (
+    BaseDecisionViewSet,
     BaseWorkflowSearchViewSet,
     BaseWorkflowTicketViewSet,
     BaseWorkflowViewSet,
@@ -70,19 +71,9 @@ class HepWorkflowTicketViewSet(BaseWorkflowTicketViewSet):
     queryset = HepWorkflowTicket.objects.all()
 
 
-class HepDecisionViewSet(viewsets.ModelViewSet):
+class HepDecisionViewSet(BaseDecisionViewSet):
     serializer_class = HepDecisionSerializer
     queryset = HepDecision.objects.all()
-
-    def create(self, request, *args, **kwargs):
-        logger.info("Creating decision with data: %s", request.data)
-        data = add_decision(
-            HepDecisionSerializer,
-            request.data["workflow_id"],
-            request.user,
-            request.data["action"],
-        )
-        return Response(data, status=status.HTTP_201_CREATED)
 
 
 @extend_schema_view(
