@@ -1,6 +1,7 @@
 import { notification } from 'antd';
 
 import { PidType } from '../types';
+import { parseBackendValidationErrorMessage } from './utils/parseBackendError';
 
 const RECORD_TYPE_LABELS: Partial<Record<PidType, string>> = {
   authors: 'Author',
@@ -28,7 +29,9 @@ export function notifyEditionSuccess(controlNumber: string, type: PidType) {
 export function notifyEditionError(error: string, type: PidType) {
   notification.error({
     title: `Unable to edit ${recordLabel(type).toLowerCase()}`,
-    description: error,
+    description: parseBackendValidationErrorMessage(error)
+      ? 'Schema validation error'
+      : error,
   });
 }
 

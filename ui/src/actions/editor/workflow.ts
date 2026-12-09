@@ -153,11 +153,21 @@ export function saveAuthorWorkflow(
       dispatch(saveAuthorWorkflowSuccess(response?.data));
       notifyEditionSuccess(id, 'authors');
     } catch (err) {
-      const error = httpErrorToActionPayload(err);
+      const responseData = (err as any)?.response?.data;
+      const error = Array.isArray(responseData)
+        ? {
+            error: {
+              status: (err as any).response.status,
+              errors: responseData,
+            },
+          }
+        : httpErrorToActionPayload(err);
       notifyEditionError(
-        (typeof error?.error === 'string'
-          ? error?.error
-          : error?.error?.message) || 'An error occurred',
+        (Array.isArray(responseData)
+          ? 'Schema validation error'
+          : typeof error?.error === 'string'
+            ? error?.error
+            : error?.error?.message) || 'An error occurred',
         'authors'
       );
       dispatch(saveAuthorWorkflowError(error));

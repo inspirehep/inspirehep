@@ -74,6 +74,16 @@ describe('<CommonEditor />', () => {
       const savedRecord = save.mock.calls[0][2];
       expect(savedRecord.name.value).toBe(initialValue);
     });
+
+    it('should display the backend validation error from a failed save in the error list', () => {
+      renderEditor({
+        ...baseCommonEditorProps,
+        data: fromJS(authorWithSchema.record.metadata) as Map<string, any>,
+        saveErrorMessage: `JSONSchemaValidationError: ValidationError: [{'path': ['ids', '0', 'value'], 'message': "'0002-0001-0001-0001' is not valid"}]`,
+      } as typeof baseCommonEditorProps);
+
+      expect(screen.getByText('1 error')).toBeVisible();
+    });
   });
 
   describe('admin mode', () => {

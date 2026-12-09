@@ -29,6 +29,9 @@ const stateToProps = (state: RootState) => ({
   validationErrors: state.editor
     .getIn(['workflowData', 'author'])
     .get('validation_errors'),
+  saveErrorMessage:
+    state.editor.getIn(['workflowData', 'saveError', 'errors']) ??
+    state.editor.getIn(['workflowData', 'saveError', 'message']),
   save: saveAuthorWorkflow,
   uiSchema: authorUiSchema,
   withRevisions: false as const,

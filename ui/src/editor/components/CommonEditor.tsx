@@ -27,6 +27,7 @@ import {
 import Header from './Header';
 import DocumentViewer, { getDefaultViewerWidth } from './DocumentViewer';
 import validator from '../utils/validator';
+import { parseBackendValidationErrorMessage } from '../utils/parseBackendError';
 import DefaultObjectFieldTemplate from './customTemplates/objectFieldTemplates/DefaultObjectFieldTemplate';
 import DefaultArrayFieldTemplate from './customTemplates/arrayFieldTemplates/DefaultArrayFieldTemplate';
 import DefaultArrayFieldItemTemplate from './customTemplates/arrayFieldTemplates/DefaultArrayFieldItemTemplate';
@@ -101,6 +102,7 @@ interface CommonEditorProps {
     Action
   >;
   validationErrors?: List<Map<string, any>>;
+  saveErrorMessage?: string | List<Map<string, any>>;
   withRevisions:
     | false
     | {
@@ -119,6 +121,7 @@ const CommonEditor = ({
   error,
   save,
   validationErrors,
+  saveErrorMessage,
   withRevisions,
 }: CommonEditorProps) => {
   const { id, type } = useParams();
@@ -186,6 +189,16 @@ const CommonEditor = ({
     isTypingGroupOpenRef.current = false;
     preRevisionFormDataRef.current = null;
   }, [data, validationErrors]);
+
+  useEffect(() => {
+    const saveValidationErrors = List.isList(saveErrorMessage)
+      ? (saveErrorMessage.toJS() as BackendValidationError[])
+      : parseBackendValidationErrorMessage(saveErrorMessage);
+    if (saveValidationErrors) {
+      setExtraErrors(toExtraErrors(saveValidationErrors, formDataRef.current));
+      window.scrollTo(0, 0);
+    }
+  }, [saveErrorMessage]);
 
   useEffect(() => {
     if (currentRevision) {
