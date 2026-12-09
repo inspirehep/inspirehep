@@ -1,10 +1,8 @@
+import { useState } from 'react';
 import { ArrayFieldItemTemplateProps } from '@rjsf/utils';
 import { Button, Collapse } from 'antd';
 import { CheckCircleFilled, WarningFilled } from '@ant-design/icons';
-import {
-  useDisplayAsListItemInfo,
-  useIsNewDisplayAsListItem,
-} from '../../../DisplayAsListItemContext';
+import { useDisplayAsListItem } from '../../../DisplayAsListItemContext';
 import { ArrayItemRemoveContext } from '../../../ArrayItemRemoveContext';
 import AddElementHereButton from './AddElementHereButton';
 import ReorderButtons from './ReorderButtons';
@@ -15,11 +13,18 @@ function DisplayAsListCollapsibleArrayFieldItemTemplate({
   readonly,
   index,
 }: ArrayFieldItemTemplateProps) {
-  const { brief, href, suffix, flagged } = useDisplayAsListItemInfo(index) ?? {
-    brief: '',
-    flagged: false,
-  };
-  const isNew = useIsNewDisplayAsListItem(index);
+  const { brief, href, suffix, flagged, isNew, expandAll } =
+    useDisplayAsListItem(index);
+  const [activeKey, setActiveKey] = useState<string[]>(
+    isNew || expandAll ? ['item'] : []
+  );
+
+  const [previousExpandAll, setPreviousExpandAll] = useState(expandAll);
+  if (previousExpandAll !== expandAll) {
+    setPreviousExpandAll(expandAll);
+    setActiveKey(expandAll ? ['item'] : []);
+  }
+
   const canReorder = buttonsProps.hasMoveUp || buttonsProps.hasMoveDown;
 
   return (
@@ -34,7 +39,8 @@ function DisplayAsListCollapsibleArrayFieldItemTemplate({
         >
           <Collapse
             size="small"
-            defaultActiveKey={isNew ? ['item'] : []}
+            activeKey={activeKey}
+            onChange={(keys) => setActiveKey([keys].flat())}
             items={[
               {
                 key: 'item',

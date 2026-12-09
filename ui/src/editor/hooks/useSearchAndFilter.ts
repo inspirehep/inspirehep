@@ -20,6 +20,7 @@ function useSearchAndFilter<T>({
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilterState] = useState<ListFilter>('all');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const toEditCount = useMemo(
     () => (needsEdit ? list.filter(needsEdit).length : 0),
@@ -35,7 +36,11 @@ function useSearchAndFilter<T>({
           (filter === 'all' || !needsEdit || needsEdit(list[index])) &&
           (!query || getSearchText(list[index]).includes(query))
       );
-  }, [list, search, filter, needsEdit]);
+    // `list` and `needsEdit` are deliberately left out: re-matching on every
+    // edit would make an item vanish while it is being edited. `refreshKey`
+    // forces a re-match when the same criteria are re-submitted.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, filter, list.length, refreshKey]);
 
   const onSearchInputChange = (value: string) => {
     setSearchInput(value);
@@ -47,11 +52,13 @@ function useSearchAndFilter<T>({
 
   const onSearch = (value: string) => {
     setSearch(value);
+    setRefreshKey((key) => key + 1);
     onCriteriaChange?.();
   };
 
   const setFilter = (value: ListFilter) => {
     setFilterState(value);
+    setRefreshKey((key) => key + 1);
     onCriteriaChange?.();
   };
 
@@ -59,6 +66,7 @@ function useSearchAndFilter<T>({
     setSearchInput('');
     setSearch('');
     setFilterState('all');
+    setRefreshKey((key) => key + 1);
     onCriteriaChange?.();
   };
 
