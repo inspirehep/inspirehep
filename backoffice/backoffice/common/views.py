@@ -115,6 +115,23 @@ class BaseWorkflowViewSet(viewsets.ModelViewSet):
         serializer.save()
         return Response(serializer.data)
 
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        try:
+            airflow_utils.delete_workflow_dag(
+                WORKFLOW_DAGS[instance.workflow_type], instance.id
+            )
+        except RequestException as e:
+            return handle_request_exception(
+                "Error deleting Airflow DAGs for workflow %s",
+                e,
+                instance.id,
+                response_text="Error deleting Airflow DAGs for workflow %s",
+            )
+
+        self.perform_destroy(instance)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
     @action(detail=False, methods=["post"])
     def validate(self, request):
         try:

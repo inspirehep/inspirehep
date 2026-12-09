@@ -271,9 +271,10 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
             json_response["id"], data["workflow_type"]
         )
 
+    @patch("backoffice.common.views.airflow_utils.delete_workflow_dag")
     @patch("backoffice.common.signals.delete_from_registry_after_commit")
     def test_delete_hep_calls_on_commit_signal_processor(
-        self, mock_delete_from_registry_after_commit
+        self, mock_delete_from_registry_after_commit, mock_delete_workflow_dag
     ):
         self.api_client.force_authenticate(user=self.curator)
         workflow_id = self.workflow.id
@@ -291,6 +292,23 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
         self.assertIsInstance(deleted_instance, HepWorkflow)
         self.assertEqual(deleted_instance.pk, workflow_id)
         self.assertEqual(deleted_instance.workflow_type, workflow_type)
+        mock_delete_workflow_dag.assert_called_once_with(
+            WORKFLOW_DAGS[workflow_type], workflow_id
+        )
+
+    @patch(
+        "backoffice.common.views.airflow_utils.delete_workflow_dag",
+        side_effect=RequestException("airflow down"),
+    )
+    def test_delete_hep_keeps_workflow_when_airflow_fails(
+        self, mock_delete_workflow_dag
+    ):
+        self.api_client.force_authenticate(user=self.curator)
+        url = reverse("api:hep-detail", kwargs={"pk": self.workflow.id})
+        response = self.api_client.delete(url)
+
+        self.assertEqual(response.status_code, 502)
+        self.assertTrue(HepWorkflow.objects.filter(id=self.workflow.id).exists())
 
     @patch("backoffice.hep.api.views.trigger_hep_workflow_initialization.delay")
     def test_create_hep_publisher_update_workflow(
