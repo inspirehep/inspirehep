@@ -6,7 +6,9 @@ from django.test import TransactionTestCase
 from rest_framework.exceptions import ValidationError
 
 from backoffice.authors.constants import AuthorStatusChoices, AuthorResolutions
-from backoffice.authors.utils import add_author_decision, is_another_author_running
+from backoffice.authors.api.serializers import AuthorDecisionSerializer
+from backoffice.authors.utils import is_another_author_running
+from backoffice.common.utils import add_decision
 
 User = get_user_model()
 AuthorWorkflow = apps.get_model(app_label="authors", model_name="AuthorWorkflow")
@@ -27,7 +29,8 @@ class TestUtils(TransactionTestCase):
         )
 
     def test_add_decision(self):
-        decision_data = add_author_decision(
+        decision_data = add_decision(
+            AuthorDecisionSerializer,
             self.workflow.id,
             self.user,
             AuthorResolutions.accept,
@@ -36,14 +39,16 @@ class TestUtils(TransactionTestCase):
 
     def test_add_decision_validation_errors(self):
         with pytest.raises(ValidationError):
-            add_author_decision(
+            add_decision(
+                AuthorDecisionSerializer,
                 self.workflow.id,
                 self.user,
                 "wrong",
             )
 
         with pytest.raises(ValidationError):
-            add_author_decision(
+            add_decision(
+                AuthorDecisionSerializer,
                 uuid.UUID(int=0),
                 self.user,
                 AuthorResolutions.accept,

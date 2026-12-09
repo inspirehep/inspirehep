@@ -10,7 +10,6 @@ from drf_spectacular.utils import (
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from backoffice.authors.utils import (
-    add_author_decision,
     is_another_author_running,
     resolve_workflow,
 )
@@ -40,6 +39,7 @@ from backoffice.common.constants import WORKFLOW_DAGS
 from requests.exceptions import RequestException
 from backoffice.common import airflow_utils
 from backoffice.common.utils import (
+    add_decision,
     handle_request_exception,
     render_validation_error_response,
 )
@@ -65,8 +65,11 @@ class AuthorDecisionViewSet(viewsets.ModelViewSet):
     queryset = AuthorDecision.objects.all()
 
     def create(self, request, *args, **kwargs):
-        data = add_author_decision(
-            request.data["workflow_id"], request.user, request.data["action"]
+        data = add_decision(
+            AuthorDecisionSerializer,
+            request.data["workflow_id"],
+            request.user,
+            request.data["action"],
         )
         return Response(data, status=status.HTTP_201_CREATED)
 

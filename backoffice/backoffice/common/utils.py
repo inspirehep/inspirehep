@@ -65,6 +65,34 @@ def handle_request_exception(error_text, exception, *args, response_text=None):
     )
 
 
+def add_decision(decision_serializer_class, workflow_id, user, action, value=None):
+    """Store a decision for a workflow, unless one with this action exists.
+
+    The decision model is taken from ``decision_serializer_class.Meta.model``.
+    Returns the serialized decision, new or existing.
+    """
+    decision_model = decision_serializer_class.Meta.model
+    existing = decision_model.objects.filter(
+        workflow_id=workflow_id, action=action
+    ).first()
+    if existing:
+        logger.info(
+            "Decision already exists for workflow %s with action %s, skipping",
+            workflow_id,
+            action,
+        )
+        return decision_serializer_class(existing).data
+
+    data = {"workflow": workflow_id, "user": user, "action": action}
+    if value is not None:
+        data["value"] = value
+
+    serializer = decision_serializer_class(data=data)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return serializer.data
+
+
 def get_index_for_document(document_key):
     """
     Return the OpenSearch index object for the given document_key,
