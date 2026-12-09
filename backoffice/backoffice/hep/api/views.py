@@ -8,7 +8,6 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from backoffice.hep.tasks import batch_resolve_workflows
 from backoffice.hep.utils import (
-    add_hep_decision,
     add_hep_decision_batch,
     resolve_workflow,
     complete_workflow,
@@ -41,6 +40,7 @@ from drf_spectacular.utils import (
 from requests.exceptions import RequestException
 from backoffice.common import airflow_utils
 from backoffice.common.utils import (
+    add_decision,
     handle_request_exception,
     render_validation_error_response,
 )
@@ -76,8 +76,11 @@ class HepDecisionViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         logger.info("Creating decision with data: %s", request.data)
-        data = add_hep_decision(
-            request.data["workflow_id"], request.user, request.data["action"]
+        data = add_decision(
+            HepDecisionSerializer,
+            request.data["workflow_id"],
+            request.user,
+            request.data["action"],
         )
         return Response(data, status=status.HTTP_201_CREATED)
 
@@ -243,7 +246,7 @@ class HepWorkflowViewSet(BaseWorkflowViewSet):
         workflow = complete_workflow(pk, request.data)
 
         workflow.status = HepStatusChoices.COMPLETED
-        add_hep_decision(pk, request.user, HepResolutions.discard)
+        add_decision(HepDecisionSerializer, pk, request.user, HepResolutions.discard)
         workflow.save()
         return Response(status=status.HTTP_200_OK)
 

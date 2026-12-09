@@ -12,9 +12,9 @@ from backoffice.hep.constants import (
     HepStatusChoices,
     HepWorkflowType,
 )
-from backoffice.hep.models import HepDecision
 from backoffice.common.constants import WORKFLOW_DAGS
 from backoffice.common import airflow_utils
+from backoffice.common.utils import add_decision
 from inspire_utils.record import get_value
 
 from backoffice.management.utils import get_opensearch_client
@@ -58,29 +58,6 @@ def add_hep_decision_batch(workflow_id, user, action, value=None):
     return serializer.data
 
 
-def add_hep_decision(workflow_id, user, action, value=None):
-    existing = HepDecision.objects.filter(
-        workflow_id=workflow_id, action=action
-    ).first()
-    if existing:
-        logger.info(
-            "Decision already exists for workflow %s with action %s, skipping",
-            workflow_id,
-            action,
-        )
-        return HepDecisionSerializer(existing).data
-
-    data = {"workflow": workflow_id, "user": user, "action": action}
-
-    if value is not None:
-        data["value"] = value
-
-    serializer = HepDecisionSerializer(data=data)
-    serializer.is_valid(raise_exception=True)
-    serializer.save()
-    return serializer.data
-
-
 def resolve_workflow(id, data, user):
     logger.info(
         "Restarting HEP DAG Run %s after choice: %s",
@@ -88,7 +65,8 @@ def resolve_workflow(id, data, user):
         data["action"],
     )
 
-    add_hep_decision(
+    add_decision(
+        HepDecisionSerializer,
         id,
         user,
         data["action"],

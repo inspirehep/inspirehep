@@ -7,32 +7,13 @@ from django.conf import settings
 
 from backoffice.authors.constants import AuthorResolutions, AuthorStatusChoices
 from backoffice.authors.api.serializers import AuthorDecisionSerializer
-from backoffice.authors.models import AuthorDecision, AuthorWorkflow
+from backoffice.authors.models import AuthorWorkflow
 from backoffice.common import airflow_utils
 from backoffice.common.constants import WORKFLOW_DAGS
+from backoffice.common.utils import add_decision
 
 opensearch_client = get_opensearch_client()
 logger = logging.getLogger(__name__)
-
-
-def add_author_decision(workflow_id, user, action):
-    existing = AuthorDecision.objects.filter(
-        workflow_id=workflow_id, action=action
-    ).first()
-    if existing:
-        logger.info(
-            "Decision already exists for workflow %s with action %s, skipping",
-            workflow_id,
-            action,
-        )
-        return AuthorDecisionSerializer(existing).data
-
-    data = {"workflow": workflow_id, "user": user, "action": action}
-
-    serializer = AuthorDecisionSerializer(data=data)
-    serializer.is_valid(raise_exception=True)
-    serializer.save()
-    return serializer.data
 
 
 def resolve_workflow(workflow_id, data, user):
@@ -43,7 +24,7 @@ def resolve_workflow(workflow_id, data, user):
         action,
     )
 
-    add_author_decision(workflow_id, user, action)
+    add_decision(AuthorDecisionSerializer, workflow_id, user, action)
     workflow = get_object_or_404(AuthorWorkflow, pk=workflow_id)
     task_to_restart = AuthorResolutions[action].label
 

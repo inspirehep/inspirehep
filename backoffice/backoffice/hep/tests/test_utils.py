@@ -15,7 +15,8 @@ from backoffice.hep.utils import (
 
 from backoffice.hep.constants import HepStatusChoices, HepResolutions, HepWorkflowType
 from backoffice.hep.models import HepDecision
-from backoffice.hep.utils import add_hep_decision
+from backoffice.hep.api.serializers import HepDecisionSerializer
+from backoffice.common.utils import add_decision
 
 User = get_user_model()
 HepWorkflow = apps.get_model(app_label="hep", model_name="HepWorkflow")
@@ -35,7 +36,8 @@ class TestUtils(TransactionTestCase):
         )
 
     def test_add_decision(self):
-        decision_data = add_hep_decision(
+        decision_data = add_decision(
+            HepDecisionSerializer,
             self.workflow.id,
             self.user,
             HepResolutions.hep_accept,
@@ -43,11 +45,17 @@ class TestUtils(TransactionTestCase):
         self.assertIsNotNone(decision_data)
 
     def test_add_decision_is_idempotent(self):
-        first = add_hep_decision(
-            self.workflow.id, self.user, HepResolutions.auto_reject
+        first = add_decision(
+            HepDecisionSerializer,
+            self.workflow.id,
+            self.user,
+            HepResolutions.auto_reject,
         )
-        second = add_hep_decision(
-            self.workflow.id, self.user, HepResolutions.auto_reject
+        second = add_decision(
+            HepDecisionSerializer,
+            self.workflow.id,
+            self.user,
+            HepResolutions.auto_reject,
         )
         self.assertEqual(
             HepDecision.objects.filter(
@@ -60,14 +68,16 @@ class TestUtils(TransactionTestCase):
 
     def test_add_decision_validation_errors(self):
         with pytest.raises(ValidationError):
-            add_hep_decision(
+            add_decision(
+                HepDecisionSerializer,
                 self.workflow.id,
                 self.user,
                 "wrong",
             )
 
         with pytest.raises(ValidationError):
-            add_hep_decision(
+            add_decision(
+                HepDecisionSerializer,
                 uuid.UUID(int=0),
                 self.user,
                 HepResolutions.hep_accept,
