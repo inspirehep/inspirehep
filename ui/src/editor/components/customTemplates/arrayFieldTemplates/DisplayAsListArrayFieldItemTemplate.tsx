@@ -1,4 +1,5 @@
 import { ArrayFieldItemTemplateProps } from '@rjsf/utils';
+import { useArrayAddItem } from '../../../ArrayAddItemContext';
 import { ArrayItemRemoveContext } from '../../../ArrayItemRemoveContext';
 import AddElementHereButton from './AddElementHereButton';
 import ReorderButtons from './ReorderButtons';
@@ -9,6 +10,7 @@ function DisplayAsListArrayFieldItemTemplate({
   readonly,
   index,
 }: ArrayFieldItemTemplateProps) {
+  const reorderDisabled = useArrayAddItem()?.reorderDisabled;
   const canReorder = buttonsProps.hasMoveUp || buttonsProps.hasMoveDown;
   return (
     <>
@@ -22,7 +24,7 @@ function DisplayAsListArrayFieldItemTemplate({
               <ReorderButtons
                 onMoveDownItem={buttonsProps.onMoveDownItem}
                 onMoveUpItem={buttonsProps.onMoveUpItem}
-                readonly={readonly ?? false}
+                readonly={(readonly ?? false) || !!reorderDisabled}
                 hasMoveDown={buttonsProps.hasMoveDown}
                 hasMoveUp={buttonsProps.hasMoveUp}
               />

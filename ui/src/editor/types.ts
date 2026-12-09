@@ -113,6 +113,7 @@ export interface ToolbarActionsProps {
   onChange: (value: any[] | undefined) => void;
   readonly: boolean;
   onReset?: () => void;
+  onRefresh?: () => void;
 }
 
 export type Reference = Record<string, any>;
