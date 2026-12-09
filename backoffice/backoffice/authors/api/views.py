@@ -7,7 +7,7 @@ from drf_spectacular.utils import (
     extend_schema,
     extend_schema_view,
 )
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.response import Response
 from backoffice.authors.utils import (
     is_another_author_running,
@@ -20,6 +20,7 @@ from backoffice.authors.api.serializers import (
     AuthorWorkflowTicketSerializer,
 )
 from backoffice.common.views import (
+    BaseDecisionViewSet,
     BaseWorkflowSearchViewSet,
     BaseWorkflowTicketViewSet,
 )
@@ -39,7 +40,6 @@ from backoffice.common.constants import WORKFLOW_DAGS
 from requests.exceptions import RequestException
 from backoffice.common import airflow_utils
 from backoffice.common.utils import (
-    add_decision,
     handle_request_exception,
     render_validation_error_response,
 )
@@ -60,18 +60,9 @@ class AuthorWorkflowTicketViewSet(BaseWorkflowTicketViewSet):
     queryset = AuthorWorkflowTicket.objects.all()
 
 
-class AuthorDecisionViewSet(viewsets.ModelViewSet):
+class AuthorDecisionViewSet(BaseDecisionViewSet):
     serializer_class = AuthorDecisionSerializer
     queryset = AuthorDecision.objects.all()
-
-    def create(self, request, *args, **kwargs):
-        data = add_decision(
-            AuthorDecisionSerializer,
-            request.data["workflow_id"],
-            request.user,
-            request.data["action"],
-        )
-        return Response(data, status=status.HTTP_201_CREATED)
 
 
 @extend_schema_view(

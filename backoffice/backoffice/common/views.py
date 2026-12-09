@@ -15,6 +15,7 @@ from requests.exceptions import RequestException
 from backoffice.common import airflow_utils
 
 from backoffice.common.utils import (
+    add_decision,
     handle_request_exception,
     render_validation_error_response,
 )
@@ -65,6 +66,25 @@ class BaseWorkflowTicketViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class BaseDecisionViewSet(viewsets.ModelViewSet):
+    """
+    Base for any DecisionViewSet.
+    Subclasses must define:
+      • queryset
+      • serializer_class
+    """
+
+    def create(self, request, *args, **kwargs):
+        logger.info("Creating decision with data: %s", request.data)
+        data = add_decision(
+            self.serializer_class,
+            request.data["workflow_id"],
+            request.user,
+            request.data["action"],
+        )
+        return Response(data, status=status.HTTP_201_CREATED)
 
 
 class BaseWorkflowViewSet(viewsets.ModelViewSet):
