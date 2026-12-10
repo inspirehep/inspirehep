@@ -13,6 +13,7 @@ from rest_framework.settings import api_settings
 from requests.exceptions import RequestException
 
 from backoffice.common import airflow_utils
+from backoffice.common.tasks import delete_workflow_dag_run
 
 from backoffice.common.utils import (
     handle_request_exception,
@@ -164,6 +165,45 @@ class BaseWorkflowViewSet(viewsets.ModelViewSet):
             )
 
         return Response(self.get_serializer(workflow).data)
+
+    @action(detail=True, methods=["delete"], url_path="dag-run", url_name="dag-run")
+    def delete_dag_run(self, request, pk=None):
+        """Delete the Airflow dag run of a completed workflow.
+
+        The workflow itself is kept in the backoffice. The deletion is queued
+        as a Celery task; if the broker is unavailable, the dag run is deleted
+        inline instead.
+        """
+        workflow = get_object_or_404(self.queryset, pk=pk)
+
+        if workflow.status != self.status_choices.COMPLETED:
+            return Response(
+                {"message": "Can only delete the dag run of a completed workflow."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        dag_id = WORKFLOW_DAGS[workflow.workflow_type]
+
+        try:
+            delete_workflow_dag_run.delay(dag_id, str(workflow.id))
+            return Response(status=status.HTTP_202_ACCEPTED)
+        except Exception:
+            logger.exception(
+                "Broker unavailable, deleting dag run inline for workflow %s",
+                workflow.id,
+            )
+
+        try:
+            airflow_utils.delete_workflow_dag(dag_id, str(workflow.id))
+        except RequestException as e:
+            return handle_request_exception(
+                "Error deleting Airflow dag run for workflow %s",
+                e,
+                workflow.id,
+                response_text="Error deleting Airflow dag run for workflow %s",
+            )
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class BaseWorkflowSearchViewSet(viewsets.GenericViewSet):

@@ -108,3 +108,8 @@ class WorkflowManagementHook(BackofficeHook):
             json={"note": note},
             endpoint=endpoint,
         )
+
+    def delete_dag_run(self, workflow_id: str) -> Response:
+        """Delete the Airflow dag run of a workflow, keeping the workflow."""
+        endpoint = f"{self.endpoint}/{workflow_id}/dag-run/"
+        return self.call_api(method="DELETE", endpoint=endpoint)

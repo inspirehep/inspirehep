@@ -1,6 +1,7 @@
 import uuid
 from unittest.mock import patch
 
+from backoffice.common.tasks import delete_workflow_dag_run
 from backoffice.common.tests.base import BaseTransactionTestCase
 from backoffice.hep.constants import (
     HepResolutions,
@@ -56,3 +57,14 @@ class TestBatchResolveWorkflowsTask(BaseTransactionTestCase):
         self.assertEqual(wfs[0].status, HepStatusChoices.RUNNING)
         self.assertEqual(wfs[1].status, HepStatusChoices.ERROR)
         self.assertEqual(wfs[2].status, HepStatusChoices.RUNNING)
+
+
+class TestDeleteWorkflowDagRunTask(BaseTransactionTestCase):
+    @patch("backoffice.common.airflow_utils.delete_workflow_dag")
+    def test_delete_workflow_dag_run(self, mock_delete_workflow_dag):
+        mock_delete_workflow_dag.return_value = (b"", 204)
+        workflow_id = str(uuid.uuid4())
+
+        delete_workflow_dag_run("hep_create_dag", workflow_id)
+
+        mock_delete_workflow_dag.assert_called_once_with("hep_create_dag", workflow_id)
