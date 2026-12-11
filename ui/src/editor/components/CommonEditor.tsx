@@ -146,6 +146,8 @@ const CommonEditor = ({
   const [viewerWidth, setViewerWidth] = useState(getDefaultViewerWidth);
 
   const formRef = useRef<FormType>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const headerWrapperRef = useRef<HTMLDivElement>(null);
   const historyRef = useRef<any[]>([]);
   const isTypingGroupOpenRef = useRef(false);
   const preRevisionFormDataRef = useRef<any>(null);
@@ -210,6 +212,23 @@ const CommonEditor = ({
       setViewerFormData(revisionData);
     }
   }, [currentRevision]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const header = headerWrapperRef.current;
+    if (!container || !header || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const update = () =>
+      container.style.setProperty(
+        '--editor-header-height',
+        `${header.offsetHeight}px`
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
   const onUploadDocument = useCallback(
     (file: File): Promise<string | undefined> =>
@@ -326,70 +345,74 @@ const CommonEditor = ({
 
   return (
     <div
+      ref={containerRef}
       className="__CommonEditor__"
-      style={showViewer ? { paddingRight: viewerWidth } : undefined}
       onBlur={() => {
         isTypingGroupOpenRef.current = false;
       }}
     >
-      <Header
-        controlNumber={id}
-        type={type}
-        withRevisions={
-          withRevisions
-            ? {
-                revisions: withRevisions.revisions.toJS() as Revision[],
-                revisionError: withRevisions.revisionError,
-                isViewingRevision,
-                resetToLastUpdate,
-              }
-            : false
-        }
-        onSave={onSave}
-        onUndo={onUndo}
-        isAdminMode={isAdminMode}
-        onAdminModeChange={setIsAdminMode}
-        canUndo={historyRef.current.length > 0}
-        dispatch={dispatch}
-        documentViewer={
-          hasDocumentViewer
-            ? {
-                isOpen: isViewerOpen,
-                onToggle: () => setIsViewerOpen((open) => !open),
-              }
-            : undefined
-        }
-      />
+      <div ref={headerWrapperRef} className="editor-header-wrapper">
+        <Header
+          controlNumber={id}
+          type={type}
+          withRevisions={
+            withRevisions
+              ? {
+                  revisions: withRevisions.revisions.toJS() as Revision[],
+                  revisionError: withRevisions.revisionError,
+                  isViewingRevision,
+                  resetToLastUpdate,
+                }
+              : false
+          }
+          onSave={onSave}
+          onUndo={onUndo}
+          isAdminMode={isAdminMode}
+          onAdminModeChange={setIsAdminMode}
+          canUndo={historyRef.current.length > 0}
+          dispatch={dispatch}
+          documentViewer={
+            hasDocumentViewer
+              ? {
+                  isOpen: isViewerOpen,
+                  onToggle: () => setIsViewerOpen((open) => !open),
+                }
+              : undefined
+          }
+        />
+      </div>
 
-      <DocumentUploadContext.Provider value={onUploadDocument}>
-        <ToolbarActionsContext.Provider value={toolbarActions}>
-          <EditorTabContext.Provider value={tabContextValue}>
-            <ConfigProvider componentSize="small">
-              <Form
-                ref={formRef}
-                schema={schema}
-                validator={validator}
-                formData={formData}
-                extraErrors={extraErrors}
-                readonly={isViewingRevision || isToolbarRequestPending}
-                onChange={({ formData: nextFormData }: { formData: any }) =>
-                  onFormChange(nextFormData)
-                }
-                onBlur={splitFieldReference}
-                formContext={{ onFieldEnter: splitFieldReference }}
-                uiSchema={effectiveUiSchema}
-                templates={TEMPLATES}
-                widgets={WIDGETS}
-                className="editor-form"
-                experimental_defaultFormStateBehavior={
-                  DEFAULT_FORM_STATE_BEHAVIOR
-                }
-                noHtml5Validate
-              />
-            </ConfigProvider>
-          </EditorTabContext.Provider>
-        </ToolbarActionsContext.Provider>
-      </DocumentUploadContext.Provider>
+      <div style={showViewer ? { paddingRight: viewerWidth } : undefined}>
+        <DocumentUploadContext.Provider value={onUploadDocument}>
+          <ToolbarActionsContext.Provider value={toolbarActions}>
+            <EditorTabContext.Provider value={tabContextValue}>
+              <ConfigProvider componentSize="small">
+                <Form
+                  ref={formRef}
+                  schema={schema}
+                  validator={validator}
+                  formData={formData}
+                  extraErrors={extraErrors}
+                  readonly={isViewingRevision || isToolbarRequestPending}
+                  onChange={({ formData: nextFormData }: { formData: any }) =>
+                    onFormChange(nextFormData)
+                  }
+                  onBlur={splitFieldReference}
+                  formContext={{ onFieldEnter: splitFieldReference }}
+                  uiSchema={effectiveUiSchema}
+                  templates={TEMPLATES}
+                  widgets={WIDGETS}
+                  className="editor-form"
+                  experimental_defaultFormStateBehavior={
+                    DEFAULT_FORM_STATE_BEHAVIOR
+                  }
+                  noHtml5Validate
+                />
+              </ConfigProvider>
+            </EditorTabContext.Provider>
+          </ToolbarActionsContext.Provider>
+        </DocumentUploadContext.Provider>
+      </div>
 
       {showViewer && (
         <DocumentViewer

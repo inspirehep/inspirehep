@@ -34,10 +34,10 @@ const referencesUiSchema: UiSchema = {
     'ui:ObjectFieldTemplate': TableObjectFieldTemplate,
     'ui:options': { label: false, showHeader: false },
     'ui:order': [
+      'raw_refs',
       'reference',
       'curated_relation',
       'legacy_curated',
-      'raw_refs',
       'record',
     ],
     reference: tableObject(
@@ -62,7 +62,7 @@ const referencesUiSchema: UiSchema = {
         'urls',
       ],
       {
-        title: tableObject('title', ['source', 'subtitle', 'title']),
+        title: tableObject('title', ['title', 'subtitle', 'source']),
         authors: objectList('authors', ['full_name', 'inspire_role']),
         arxiv_eprint: property('arxiv eprint', {
           'ui:placeholder': 'arXiv eprint number',

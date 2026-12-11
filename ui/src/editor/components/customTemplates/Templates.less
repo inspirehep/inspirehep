@@ -121,7 +121,7 @@
 
 .editor-error-list {
   position: sticky;
-  top: 55px;
+  top: var(--editor-header-height, 55px);
   z-index: 999;
   ul {
     max-height: 160px;
@@ -145,7 +145,7 @@ tr:has(> .editor-array__cell > .latex-field)
 .editor-list {
   &__toolbar {
     position: sticky;
-    top: 55px;
+    top: var(--editor-header-height, 55px);
     z-index: 100;
     display: flex;
     flex-wrap: wrap;
@@ -193,7 +193,7 @@ tr:has(> .editor-array__cell > .latex-field)
 .editor-tabs {
   > .ant-tabs-nav {
     position: sticky;
-    top: calc(55px + var(--editor-error-list-height, 0px));
+    top: calc(var(--editor-header-height, 55px) + var(--editor-error-list-height, 0px));
     z-index: 998;
     box-sizing: border-box;
     height: 46px;
@@ -202,6 +202,6 @@ tr:has(> .editor-array__cell > .latex-field)
   }
 
   .editor-list__toolbar {
-    top: calc(55px + 46px + var(--editor-error-list-height, 0px));
+    top: calc(var(--editor-header-height, 55px) + 46px + var(--editor-error-list-height, 0px));
   }
 }
