@@ -39,6 +39,7 @@ const stateToProps = (state: RootState) => {
       'message',
     ]),
     save: saveRecord,
+    withMerge: true,
     withRevisions: {
       revisions: state.editor.getIn(['recordData', 'record_revisions']),
       currentRevision: state.editor.getIn([
