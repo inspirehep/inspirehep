@@ -15,7 +15,6 @@ from inspirehep.disambiguation.cli import disambiguation
 from inspirehep.factory import create_app
 from inspirehep.files.cli import files
 from inspirehep.fixtures import fixtures
-from inspirehep.hepdata.cli import hepdata
 from inspirehep.indexer.cli import index
 from inspirehep.mailing.cli import mailing
 from inspirehep.matcher.cli import match
@@ -39,6 +38,5 @@ cli.add_command(index)
 cli.add_command(match)
 cli.add_command(inspire_pidstore)
 cli.add_command(disambiguation)
-cli.add_command(hepdata)
 cli.add_command(curation)
 cli.add_command(users)

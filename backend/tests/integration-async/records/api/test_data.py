@@ -3,8 +3,12 @@ import urllib.parse
 import orjson
 from helpers.providers.faker import faker
 from helpers.utils import create_record_async, retry_test
+from inspirehep.records.api.data import DataRecord
 from inspirehep.records.api.literature import LiteratureRecord
+from inspirehep.search.api import LiteratureSearch
+from inspirehep.utils import get_inspirehep_url
 from invenio_db import db
+from invenio_search import current_search
 from tenacity import stop_after_delay, wait_fixed
 
 
@@ -86,3 +90,64 @@ def test_data_facets_author_updated_literature(inspire_app, clean_celery_session
         )
 
     test_updated_authors()
+
+
+def _get_dataset_links_from_es(literature_record):
+    current_search.flush_and_refresh("records-hep")
+    record_from_es = LiteratureSearch.get_record_data_from_es(literature_record)
+    return orjson.loads(record_from_es["_ui_display"]).get("dataset_links")
+
+
+def test_literature_reindexed_when_linked_data_record_changes(
+    inspire_app, clean_celery_session
+):
+    literature = create_record_async("lit")
+    other_literature = create_record_async("lit")
+
+    @retry_test(stop=stop_after_delay(30), wait=wait_fixed(2))
+    def assert_no_dataset_links_initially():
+        assert _get_dataset_links_from_es(literature) is None
+        assert _get_dataset_links_from_es(other_literature) is None
+
+    assert_no_dataset_links_initially()
+
+    data = create_record_async(
+        "dat", data={"literature": [{"record": literature["self"]}]}
+    )
+    data_recid = data["control_number"]
+    expected_links = [
+        {
+            "value": f"{get_inspirehep_url()}/data/{data_recid}",
+            "description": data_recid,
+        }
+    ]
+
+    @retry_test(stop=stop_after_delay(30), wait=wait_fixed(2))
+    def assert_literature_has_dataset_link_after_create():
+        assert _get_dataset_links_from_es(literature) == expected_links
+        assert _get_dataset_links_from_es(other_literature) is None
+
+    assert_literature_has_dataset_link_after_create()
+
+    data_record = DataRecord.get_record_by_pid_value(data_recid)
+    data_record.update(
+        dict(data_record, literature=[{"record": other_literature["self"]}])
+    )
+    db.session.commit()
+
+    @retry_test(stop=stop_after_delay(30), wait=wait_fixed(2))
+    def assert_dataset_link_moved_after_repoint():
+        assert _get_dataset_links_from_es(literature) is None
+        assert _get_dataset_links_from_es(other_literature) == expected_links
+
+    assert_dataset_link_moved_after_repoint()
+
+    data_record = DataRecord.get_record_by_pid_value(data_recid)
+    data_record.delete()
+    db.session.commit()
+
+    @retry_test(stop=stop_after_delay(30), wait=wait_fixed(2))
+    def assert_dataset_link_removed_after_delete():
+        assert _get_dataset_links_from_es(other_literature) is None
+
+    assert_dataset_link_removed_after_delete()
