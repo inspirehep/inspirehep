@@ -789,6 +789,81 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
         self.assertEqual(self.workflow.status, HepStatusChoices.ERROR)
         mock_clear_airflow_dag_run.assert_called_once()
 
+    @patch("backoffice.common.views.airflow_utils.delete_workflow_dag")
+    @patch("backoffice.common.views.delete_workflow_dag_run.delay")
+    def test_delete_dag_run(self, mock_delay, mock_delete_workflow_dag):
+        self.workflow.status = HepStatusChoices.COMPLETED
+        self.workflow.save()
+        self.api_client.force_authenticate(user=self.admin)
+        url = reverse("api:hep-dag-run", kwargs={"pk": self.workflow.id})
+
+        response = self.api_client.delete(url)
+
+        self.assertEqual(response.status_code, 202)
+        mock_delay.assert_called_once_with(
+            WORKFLOW_DAGS[self.workflow.workflow_type], str(self.workflow.id)
+        )
+        mock_delete_workflow_dag.assert_not_called()
+        self.assertTrue(HepWorkflow.objects.filter(id=self.workflow.id).exists())
+
+    @patch("backoffice.common.views.airflow_utils.delete_workflow_dag")
+    @patch(
+        "backoffice.common.views.delete_workflow_dag_run.delay",
+        side_effect=Exception("Broker unavailable"),
+    )
+    def test_delete_dag_run_broker_unavailable_falls_back_inline(
+        self, mock_delay, mock_delete_workflow_dag
+    ):
+        self.workflow.status = HepStatusChoices.COMPLETED
+        self.workflow.save()
+        self.api_client.force_authenticate(user=self.admin)
+        url = reverse("api:hep-dag-run", kwargs={"pk": self.workflow.id})
+
+        response = self.api_client.delete(url)
+
+        self.assertEqual(response.status_code, 204)
+        mock_delay.assert_called_once()
+        mock_delete_workflow_dag.assert_called_once_with(
+            WORKFLOW_DAGS[self.workflow.workflow_type], str(self.workflow.id)
+        )
+        self.assertTrue(HepWorkflow.objects.filter(id=self.workflow.id).exists())
+
+    @patch("backoffice.common.views.airflow_utils.delete_workflow_dag")
+    @patch("backoffice.common.views.delete_workflow_dag_run.delay")
+    def test_delete_dag_run_requires_completed_workflow(
+        self, mock_delay, mock_delete_workflow_dag
+    ):
+        self.api_client.force_authenticate(user=self.admin)
+        url = reverse("api:hep-dag-run", kwargs={"pk": self.workflow.id})
+
+        response = self.api_client.delete(url)
+
+        self.assertEqual(response.status_code, 400)
+        mock_delay.assert_not_called()
+        mock_delete_workflow_dag.assert_not_called()
+
+    @patch(
+        "backoffice.common.views.airflow_utils.delete_workflow_dag",
+        side_effect=RequestException("Airflow delete failed"),
+    )
+    @patch(
+        "backoffice.common.views.delete_workflow_dag_run.delay",
+        side_effect=Exception("Broker unavailable"),
+    )
+    def test_delete_dag_run_airflow_error(self, mock_delay, mock_delete_workflow_dag):
+        self.workflow.status = HepStatusChoices.COMPLETED
+        self.workflow.save()
+        self.api_client.force_authenticate(user=self.admin)
+        url = reverse("api:hep-dag-run", kwargs={"pk": self.workflow.id})
+
+        response = self.api_client.delete(url)
+
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(
+            response.json()["error"],
+            f"Error deleting Airflow dag run for workflow {self.workflow.id}",
+        )
+
     def test_restart_completed_workflow(self):
         completed_workflow = HepWorkflow.objects.create(
             data={},

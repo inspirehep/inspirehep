@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from airflow.models import DagBag
+from airflow.sdk.exceptions import AirflowException
 
 from tests.test_utils import task_test
 
@@ -158,8 +159,8 @@ class TestCleanupLogs:
 
 @pytest.mark.usefixtures("hep_env")
 @patch("include.utils.opensearch.OpenSearchHook.search")
-class TestLiteratureS3Cleanup:
-    dag = dagbag.get_dag("literature_s3_cleanup")
+class TestLiteratureCleanup:
+    dag = dagbag.get_dag("literature_cleanup")
 
     def run_task(self, task_id, mock_search, workflow_id):
         mock_search.return_value = {
@@ -191,11 +192,45 @@ class TestLiteratureS3Cleanup:
             self.s3_store.bucket_name, f"{workflow_id}/"
         ) == [f"{workflow_id}/workflow.json"]
 
-    def test_hard_cleanup_deletes_whole_workflow_folder(self, mock_search):
+    @patch(
+        "hooks.backoffice.workflow_management_hook.WorkflowManagementHook.delete_dag_run"
+    )
+    def test_soft_cleanup_keeps_dag_runs(self, mock_delete_dag_run, mock_search):
+        workflow_id = str(uuid.uuid4())
+        self.write_workflow_files(workflow_id)
+
+        self.run_task("find_wfs_and_soft_cleanup_s3", mock_search, workflow_id)
+
+        mock_delete_dag_run.assert_not_called()
+
+    @patch(
+        "hooks.backoffice.workflow_management_hook.WorkflowManagementHook.delete_dag_run"
+    )
+    def test_hard_cleanup_deletes_whole_workflow_folder(
+        self, mock_delete_dag_run, mock_search
+    ):
         workflow_id = str(uuid.uuid4())
         self.write_workflow_files(workflow_id)
 
         self.run_task("find_wfs_and_hard_cleanup_s3", mock_search, workflow_id)
+
+        assert not self.s3_store.hook.list_keys(
+            self.s3_store.bucket_name, f"{workflow_id}/"
+        )
+        mock_delete_dag_run.assert_called_once_with(workflow_id)
+
+    @patch(
+        "hooks.backoffice.workflow_management_hook.WorkflowManagementHook.delete_dag_run",
+        side_effect=Exception("backoffice unavailable"),
+    )
+    def test_hard_cleanup_fails_when_dag_run_deletion_fails(
+        self, mock_delete_dag_run, mock_search
+    ):
+        workflow_id = str(uuid.uuid4())
+        self.write_workflow_files(workflow_id)
+
+        with pytest.raises(AirflowException, match=workflow_id):
+            self.run_task("find_wfs_and_hard_cleanup_s3", mock_search, workflow_id)
 
         assert not self.s3_store.hook.list_keys(
             self.s3_store.bucket_name, f"{workflow_id}/"
