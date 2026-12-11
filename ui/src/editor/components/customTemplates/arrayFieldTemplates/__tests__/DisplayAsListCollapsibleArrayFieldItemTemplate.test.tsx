@@ -27,6 +27,7 @@ const renderCollapsible = (
     <DisplayAsListItemContext.Provider
       value={{
         isNewItem: () => false,
+        expandAll: false,
         getItemInfo: () => ({
           brief: item.title,
           href: getItemHref?.(item),
@@ -61,6 +62,7 @@ describe('<DisplayAsListCollapsibleArrayFieldItemTemplate />', () => {
         value={{
           getItemInfo: () => ({ brief: 'T', flagged: false }),
           isNewItem: (_index) => true,
+          expandAll: false,
         }}
       >
         <DisplayAsListCollapsibleArrayFieldItemTemplate {...props} />

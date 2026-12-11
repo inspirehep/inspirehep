@@ -103,6 +103,7 @@ function DisplayAsListArrayFieldTemplate({
       getItemBrief && needsEdit
         ? {
             isNewItem: (index: number) => newItemIndex.current === index,
+            expandAll: filter === 'toEdit',
             getItemInfo: (index: number) => {
               const item = list[index];
               return {
@@ -114,7 +115,7 @@ function DisplayAsListArrayFieldTemplate({
             },
           }
         : undefined,
-    [list, getItemBrief, getItemHref, getItemSuffix, needsEdit]
+    [list, getItemBrief, getItemHref, getItemSuffix, needsEdit, filter]
   );
 
   const fieldTitle = pageSize

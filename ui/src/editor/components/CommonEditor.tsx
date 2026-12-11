@@ -43,6 +43,7 @@ import RecordRefWidget from './customWidgets/RecordRefWidget';
 import ViewRecordWidget from './customWidgets/ViewRecordWidget';
 import EnumMultiSelectWidget from './customWidgets/EnumMultiSelectWidget';
 import ToggleWidget from './customWidgets/ToggleWidget';
+import useIgnorePasswordManagers from '../hooks/useIgnorePasswordManagers';
 import { PidType, RootState } from '../../types';
 import { DocumentUploadContext } from '../DocumentUploadContext';
 import { ToolbarActionsContext } from '../ToolbarActionsContext';
@@ -125,6 +126,7 @@ const CommonEditor = ({
   withRevisions,
 }: CommonEditorProps) => {
   const { id, type } = useParams();
+  useIgnorePasswordManagers();
 
   const currentRevision = withRevisions ? withRevisions.currentRevision : null;
   const isViewingRevision = !!currentRevision;
