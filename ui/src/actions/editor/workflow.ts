@@ -2,15 +2,15 @@ import { Action, ActionCreator } from 'redux';
 import { ThunkDispatch } from 'redux-thunk';
 
 import {
-  EDITOR_AUTHOR_WORKFLOW_ERROR,
-  EDITOR_AUTHOR_WORKFLOW_REQUEST,
-  EDITOR_AUTHOR_WORKFLOW_SAVE_ERROR,
-  EDITOR_AUTHOR_WORKFLOW_SAVE_REQUEST,
-  EDITOR_AUTHOR_WORKFLOW_SAVE_SUCCESS,
-  EDITOR_AUTHOR_WORKFLOW_SCHEMA_ERROR,
-  EDITOR_AUTHOR_WORKFLOW_SCHEMA_REQUEST,
-  EDITOR_AUTHOR_WORKFLOW_SCHEMA_SUCCESS,
-  EDITOR_AUTHOR_WORKFLOW_SUCCESS,
+  EDITOR_WORKFLOW_ERROR,
+  EDITOR_WORKFLOW_REQUEST,
+  EDITOR_WORKFLOW_SAVE_ERROR,
+  EDITOR_WORKFLOW_SAVE_REQUEST,
+  EDITOR_WORKFLOW_SAVE_SUCCESS,
+  EDITOR_WORKFLOW_SCHEMA_ERROR,
+  EDITOR_WORKFLOW_SCHEMA_REQUEST,
+  EDITOR_WORKFLOW_SCHEMA_SUCCESS,
+  EDITOR_WORKFLOW_SUCCESS,
 } from '../actionTypes';
 import { PidType, RootState } from '../../types';
 import { HttpClientWrapper } from '../../common/http';
@@ -20,32 +20,33 @@ import {
   notifyEditionSuccess,
 } from '../../editor/notifications';
 import { httpErrorToActionPayload } from '../../common/utils';
+import { LITERATURE_PID_TYPE } from '../../common/constants';
 import { BACKOFFICE_API } from '../../common/routes';
 import { httpClient as backofficeHttpClient } from '../backoffice';
 
 type Dispatch = ThunkDispatch<RootState, HttpClientWrapper, Action>;
 
-function fetchingAuthorWorkflowSchema() {
+function fetchingWorkflowSchema() {
   return {
-    type: EDITOR_AUTHOR_WORKFLOW_SCHEMA_REQUEST,
+    type: EDITOR_WORKFLOW_SCHEMA_REQUEST,
   };
 }
 
-function fetchAuthorWorkflowSchemaSuccess(data: any) {
+function fetchWorkflowSchemaSuccess(data: any) {
   return {
-    type: EDITOR_AUTHOR_WORKFLOW_SCHEMA_SUCCESS,
+    type: EDITOR_WORKFLOW_SCHEMA_SUCCESS,
     payload: { data },
   };
 }
 
-function fetchAuthorWorkflowSchemaError(errorPayload: { error: Error }) {
+function fetchWorkflowSchemaError(errorPayload: { error: Error }) {
   return {
-    type: EDITOR_AUTHOR_WORKFLOW_SCHEMA_ERROR,
+    type: EDITOR_WORKFLOW_SCHEMA_ERROR,
     payload: { ...errorPayload },
   };
 }
 
-export function fetchAuthorWorkflowSchema(
+export function fetchWorkflowSchema(
   url: string
 ): (
   dispatch: ActionCreator<Action>,
@@ -53,39 +54,40 @@ export function fetchAuthorWorkflowSchema(
   http: HttpClientWrapper
 ) => Promise<void> {
   return async (dispatch, _getState, http) => {
-    dispatch(fetchingAuthorWorkflowSchema());
+    dispatch(fetchingWorkflowSchema());
 
     try {
       const response = await http.get(url);
-      dispatch(fetchAuthorWorkflowSchemaSuccess(response?.data));
+      dispatch(fetchWorkflowSchemaSuccess(response?.data));
     } catch (err) {
       const error = httpErrorToActionPayload(err);
-      dispatch(fetchAuthorWorkflowSchemaError(error));
+      dispatch(fetchWorkflowSchemaError(error));
     }
   };
 }
 
-function fetchingAuthorWorkflow() {
+function fetchingWorkflow() {
   return {
-    type: EDITOR_AUTHOR_WORKFLOW_REQUEST,
+    type: EDITOR_WORKFLOW_REQUEST,
   };
 }
 
-function fetchAuthorWorkflowSuccess(data: any) {
+function fetchWorkflowSuccess(data: any) {
   return {
-    type: EDITOR_AUTHOR_WORKFLOW_SUCCESS,
+    type: EDITOR_WORKFLOW_SUCCESS,
     payload: { data },
   };
 }
 
-function fetchAuthorWorkflowError(errorPayload: { error: Error }) {
+function fetchWorkflowError(errorPayload: { error: Error }) {
   return {
-    type: EDITOR_AUTHOR_WORKFLOW_ERROR,
+    type: EDITOR_WORKFLOW_ERROR,
     payload: { ...errorPayload },
   };
 }
 
-export function fetchAuthorWorkflow(
+export function fetchWorkflow(
+  type: PidType,
   id: string
 ): (
   dispatch: Dispatch,
@@ -93,65 +95,146 @@ export function fetchAuthorWorkflow(
   http: HttpClientWrapper
 ) => Promise<void> {
   return async (dispatch) => {
-    dispatch(fetchingAuthorWorkflow());
-    const resolveQuery = `${BACKOFFICE_API}/workflows/authors/${id}/`;
+    dispatch(fetchingWorkflow());
+    const query = type === LITERATURE_PID_TYPE ? '?validate=true' : '';
+    const resolveQuery = `${BACKOFFICE_API}/workflows/${type}/${id}/${query}`;
 
     try {
       const response = await backofficeHttpClient.get(resolveQuery);
-      dispatch(fetchAuthorWorkflowSuccess(response?.data));
-      await dispatch(fetchAuthorWorkflowSchema(response?.data.data.$schema));
+      dispatch(fetchWorkflowSuccess(response?.data));
+      await dispatch(fetchWorkflowSchema(response?.data.data.$schema));
     } catch (err) {
       const error = httpErrorToActionPayload(err);
-      dispatch(fetchAuthorWorkflowError(error));
+      dispatch(fetchWorkflowError(error));
     }
   };
 }
 
-function savingAuthorWorkflow() {
+function savingWorkflow() {
   return {
-    type: EDITOR_AUTHOR_WORKFLOW_SAVE_REQUEST,
+    type: EDITOR_WORKFLOW_SAVE_REQUEST,
   };
 }
 
-function saveAuthorWorkflowSuccess(data: any) {
+function saveWorkflowSuccess(data: any) {
   return {
-    type: EDITOR_AUTHOR_WORKFLOW_SAVE_SUCCESS,
+    type: EDITOR_WORKFLOW_SAVE_SUCCESS,
     payload: { data },
   };
 }
 
-function saveAuthorWorkflowError(errorPayload: { error: Error }) {
+function saveWorkflowError(errorPayload: { error: Error }) {
   return {
-    type: EDITOR_AUTHOR_WORKFLOW_SAVE_ERROR,
+    type: EDITOR_WORKFLOW_SAVE_ERROR,
     payload: { ...errorPayload },
   };
 }
 
-export function saveAuthorWorkflow(
-  _type: PidType,
+async function getLinkedReferences(
+  http: HttpClientWrapper,
+  references: object[] | undefined
+): Promise<object[] | undefined> {
+  if (!references) {
+    return undefined;
+  }
+  try {
+    const response = await http.post('/matcher/linked_references', {
+      references,
+    });
+    return response.data.references;
+  } catch {
+    return undefined;
+  }
+}
+
+function getCallbackPayload(
+  workflow: any
+): Record<string, string | boolean> | undefined {
+  switch (workflow.status) {
+    case 'missing_subject_fields':
+      return { action: 'missing_subject_fields' };
+    case 'error_validation':
+      return { restart_current_task: true };
+    case 'approval_merge':
+      return {
+        action:
+          workflow.workflow_type === 'HEP_MANUAL_MERGE'
+            ? 'manual_merge_approve'
+            : 'merge_approve',
+      };
+    default:
+      return undefined;
+  }
+}
+
+function hasUnresolvedConflicts(workflow: any) {
+  return (
+    workflow.status === 'approval_merge' &&
+    workflow.merge_details?.conflicts?.length > 0
+  );
+}
+
+export function saveWorkflow(
+  type: PidType,
   id: string,
-  workflow: object
+  workflow: any
 ): (
-  dispatch: ActionCreator<Action>,
+  dispatch: Dispatch,
   getState: () => RootState,
   http: HttpClientWrapper
-) => Promise<void> {
-  return async (dispatch, getState) => {
-    dispatch(savingAuthorWorkflow());
-    notifyEditionInProgress(id, 'authors');
+) => Promise<boolean> {
+  return async (dispatch, getState, http) => {
+    dispatch(savingWorkflow());
+    notifyEditionInProgress(id, type);
     try {
-      const currentAuthor =
-        getState().editor.getIn(['workflowData', 'author'])?.toJS() || {};
+      const currentWorkflow =
+        getState().editor.getIn(['workflowData', 'workflow'])?.toJS() || {};
+
+      let data = workflow;
+      if (type === LITERATURE_PID_TYPE) {
+        const linkedReferences = await getLinkedReferences(
+          http,
+          workflow.references
+        );
+        if (linkedReferences) {
+          data = { ...workflow, references: linkedReferences };
+        }
+      }
+
       await backofficeHttpClient.post(
-        `${BACKOFFICE_API}/workflows/authors/validate/`,
-        workflow
+        `${BACKOFFICE_API}/workflows/${type}/validate/`,
+        data
       );
       const response = await backofficeHttpClient.put(
-        `${BACKOFFICE_API}/workflows/authors/${id}/`,
-        { ...currentAuthor, data: workflow }
+        `${BACKOFFICE_API}/workflows/${type}/${id}/`,
+        { ...currentWorkflow, data }
       );
-      dispatch(saveAuthorWorkflowSuccess(response?.data));
-      notifyEditionSuccess(id, 'authors');
+      dispatch(saveWorkflowSuccess(response?.data));
+      notifyEditionSuccess(id, type);
+
+      const callbackUrl = currentWorkflow.callback_url;
+      const callbackPayload = getCallbackPayload(currentWorkflow);
+      if (
+        callbackUrl &&
+        callbackPayload &&
+        !hasUnresolvedConflicts(currentWorkflow)
+      ) {
+        try {
+          await backofficeHttpClient.post(callbackUrl, callbackPayload);
+          window.location.href = `${window.location.origin}/backoffice/${type}/${id}`;
+        } catch (callbackErr) {
+          const callbackResponse = (callbackErr as any)?.response;
+          if (
+            callbackResponse?.status === 400 &&
+            callbackResponse.data?.error_code === 'VALIDATION_ERROR' &&
+            callbackResponse.data?.workflow
+          ) {
+            dispatch(saveWorkflowSuccess(callbackResponse.data.workflow));
+          }
+          throw callbackErr;
+        }
+      }
+      return true;
     } catch (err) {
       const responseData = (err as any)?.response?.data;
       const error = Array.isArray(responseData)
@@ -168,9 +251,10 @@ export function saveAuthorWorkflow(
           : typeof error?.error === 'string'
             ? error?.error
             : error?.error?.message) || 'An error occurred',
-        'authors'
+        type
       );
-      dispatch(saveAuthorWorkflowError(error));
+      dispatch(saveWorkflowError(error));
+      return false;
     }
   };
 }

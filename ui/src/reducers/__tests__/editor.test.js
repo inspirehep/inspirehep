@@ -34,15 +34,15 @@ import {
   EDITOR_RESOLVE_TICKET_REQUEST,
   EDITOR_RESOLVE_TICKET_SUCCESS,
   EDITOR_RESOLVE_TICKET_ERROR,
-  EDITOR_AUTHOR_WORKFLOW_REQUEST,
-  EDITOR_AUTHOR_WORKFLOW_ERROR,
-  EDITOR_AUTHOR_WORKFLOW_SUCCESS,
-  EDITOR_AUTHOR_WORKFLOW_SCHEMA_REQUEST,
-  EDITOR_AUTHOR_WORKFLOW_SCHEMA_ERROR,
-  EDITOR_AUTHOR_WORKFLOW_SCHEMA_SUCCESS,
-  EDITOR_AUTHOR_WORKFLOW_SAVE_REQUEST,
-  EDITOR_AUTHOR_WORKFLOW_SAVE_ERROR,
-  EDITOR_AUTHOR_WORKFLOW_SAVE_SUCCESS,
+  EDITOR_WORKFLOW_REQUEST,
+  EDITOR_WORKFLOW_ERROR,
+  EDITOR_WORKFLOW_SUCCESS,
+  EDITOR_WORKFLOW_SCHEMA_REQUEST,
+  EDITOR_WORKFLOW_SCHEMA_ERROR,
+  EDITOR_WORKFLOW_SCHEMA_SUCCESS,
+  EDITOR_WORKFLOW_SAVE_REQUEST,
+  EDITOR_WORKFLOW_SAVE_ERROR,
+  EDITOR_WORKFLOW_SAVE_SUCCESS,
 } from '../../actions/actionTypes';
 
 const recordData = (data) => fromJS({ recordData: data });
@@ -436,117 +436,117 @@ describe('editor reducer', () => {
 
   const workflow = initialState.get('workflowData');
 
-  it('EDITOR_AUTHOR_WORKFLOW_REQUEST resets workflowData but keeps recordData', () => {
+  it('EDITOR_WORKFLOW_REQUEST resets workflowData but keeps recordData', () => {
     const currentState = initialState
-      .setIn(['workflowData', 'author'], fromJS({ name: 'old' }))
+      .setIn(['workflowData', 'workflow'], fromJS({ name: 'old' }))
       .setIn(['workflowData', 'schema'], fromJS({ type: 'object' }))
       .setIn(['workflowData', 'saveError'], fromJS({ message: 'x' }))
-      .setIn(['workflowData', 'fetchAuthorError'], 404)
+      .setIn(['workflowData', 'fetchWorkflowError'], 404)
       .setIn(['workflowData', 'fetchSchemaError'], 500)
       .setIn(['recordData', 'currentRecordETag'], 'etag');
     const state = reducer(currentState, {
-      type: EDITOR_AUTHOR_WORKFLOW_REQUEST,
+      type: EDITOR_WORKFLOW_REQUEST,
     });
     expect(state.get('workflowData')).toEqual(workflow);
     expect(state.get('recordData')).toEqual(currentState.get('recordData'));
   });
 
-  it('EDITOR_AUTHOR_WORKFLOW_SUCCESS', () => {
+  it('EDITOR_WORKFLOW_SUCCESS', () => {
     const data = { metadata: { name: { value: 'Jones, Jessica' } } };
     const currentState = initialState.setIn(
-      ['workflowData', 'fetchAuthorError'],
+      ['workflowData', 'fetchWorkflowError'],
       404
     );
     const state = reducer(currentState, {
-      type: EDITOR_AUTHOR_WORKFLOW_SUCCESS,
+      type: EDITOR_WORKFLOW_SUCCESS,
       payload: { data },
     });
-    expect(state.getIn(['workflowData', 'author'])).toEqual(fromJS(data));
-    expect(state.getIn(['workflowData', 'fetchAuthorError'])).toBeNull();
+    expect(state.getIn(['workflowData', 'workflow'])).toEqual(fromJS(data));
+    expect(state.getIn(['workflowData', 'fetchWorkflowError'])).toBeNull();
   });
 
-  it('EDITOR_AUTHOR_WORKFLOW_ERROR', () => {
+  it('EDITOR_WORKFLOW_ERROR', () => {
     const currentState = initialState.setIn(
-      ['workflowData', 'author'],
+      ['workflowData', 'workflow'],
       fromJS({ name: 'old' })
     );
     const state = reducer(currentState, {
-      type: EDITOR_AUTHOR_WORKFLOW_ERROR,
+      type: EDITOR_WORKFLOW_ERROR,
       payload: { error: { status: 404 } },
     });
-    expect(state.getIn(['workflowData', 'author'])).toEqual(Map());
-    expect(state.getIn(['workflowData', 'fetchAuthorError'])).toEqual(404);
+    expect(state.getIn(['workflowData', 'workflow'])).toEqual(Map());
+    expect(state.getIn(['workflowData', 'fetchWorkflowError'])).toEqual(404);
   });
 
-  it('EDITOR_AUTHOR_WORKFLOW_SCHEMA_REQUEST', () => {
+  it('EDITOR_WORKFLOW_SCHEMA_REQUEST', () => {
     const currentState = initialState
       .setIn(['workflowData', 'schema'], fromJS({ type: 'object' }))
       .setIn(['workflowData', 'fetchSchemaError'], 500);
     const state = reducer(currentState, {
-      type: EDITOR_AUTHOR_WORKFLOW_SCHEMA_REQUEST,
+      type: EDITOR_WORKFLOW_SCHEMA_REQUEST,
     });
     expect(state.getIn(['workflowData', 'schema'])).toBeNull();
     expect(state.getIn(['workflowData', 'fetchSchemaError'])).toBeNull();
   });
 
-  it('EDITOR_AUTHOR_WORKFLOW_SCHEMA_SUCCESS', () => {
+  it('EDITOR_WORKFLOW_SCHEMA_SUCCESS', () => {
     const data = { type: 'object', properties: { name: {} } };
     const currentState = initialState.setIn(
       ['workflowData', 'fetchSchemaError'],
       500
     );
     const state = reducer(currentState, {
-      type: EDITOR_AUTHOR_WORKFLOW_SCHEMA_SUCCESS,
+      type: EDITOR_WORKFLOW_SCHEMA_SUCCESS,
       payload: { data },
     });
     expect(state.getIn(['workflowData', 'schema'])).toEqual(fromJS(data));
     expect(state.getIn(['workflowData', 'fetchSchemaError'])).toBeNull();
   });
 
-  it('EDITOR_AUTHOR_WORKFLOW_SCHEMA_ERROR', () => {
+  it('EDITOR_WORKFLOW_SCHEMA_ERROR', () => {
     const currentState = initialState.setIn(
       ['workflowData', 'schema'],
       fromJS({ type: 'object' })
     );
     const state = reducer(currentState, {
-      type: EDITOR_AUTHOR_WORKFLOW_SCHEMA_ERROR,
+      type: EDITOR_WORKFLOW_SCHEMA_ERROR,
       payload: { error: { status: 500 } },
     });
     expect(state.getIn(['workflowData', 'schema'])).toBeNull();
     expect(state.getIn(['workflowData', 'fetchSchemaError'])).toEqual(500);
   });
 
-  it('EDITOR_AUTHOR_WORKFLOW_SAVE_REQUEST clears saveError only', () => {
+  it('EDITOR_WORKFLOW_SAVE_REQUEST clears saveError only', () => {
     const currentState = initialState
       .setIn(['workflowData', 'saveError'], fromJS({ message: 'x' }))
-      .setIn(['workflowData', 'author'], fromJS({ name: 'kept' }));
+      .setIn(['workflowData', 'workflow'], fromJS({ name: 'kept' }));
     const state = reducer(currentState, {
-      type: EDITOR_AUTHOR_WORKFLOW_SAVE_REQUEST,
+      type: EDITOR_WORKFLOW_SAVE_REQUEST,
     });
     expect(state.getIn(['workflowData', 'saveError'])).toBeNull();
-    expect(state.getIn(['workflowData', 'author'])).toEqual(
+    expect(state.getIn(['workflowData', 'workflow'])).toEqual(
       fromJS({ name: 'kept' })
     );
   });
 
-  it('EDITOR_AUTHOR_WORKFLOW_SAVE_SUCCESS', () => {
+  it('EDITOR_WORKFLOW_SAVE_SUCCESS', () => {
     const data = { metadata: { name: { value: 'Updated' } } };
     const currentState = initialState.setIn(
-      ['workflowData', 'fetchAuthorError'],
+      ['workflowData', 'fetchWorkflowError'],
       404
     );
     const state = reducer(currentState, {
-      type: EDITOR_AUTHOR_WORKFLOW_SAVE_SUCCESS,
+      type: EDITOR_WORKFLOW_SAVE_SUCCESS,
       payload: { data },
     });
-    expect(state.getIn(['workflowData', 'author'])).toEqual(fromJS(data));
-    expect(state.getIn(['workflowData', 'fetchAuthorError'])).toBeNull();
+    expect(state.getIn(['workflowData', 'workflow'])).toEqual(fromJS(data));
+    expect(state.getIn(['workflowData', 'fetchWorkflowError'])).toBeNull();
   });
 
-  it('EDITOR_AUTHOR_WORKFLOW_SAVE_ERROR', () => {
+  it('EDITOR_WORKFLOW_SAVE_ERROR', () => {
     const error = { status: 400, message: 'Invalid' };
     const state = reducer(initialState, {
-      type: EDITOR_AUTHOR_WORKFLOW_SAVE_ERROR,
+      type: EDITOR_WORKFLOW_SAVE_ERROR,
       payload: { error },
     });
     expect(state.getIn(['workflowData', 'saveError'])).toEqual(fromJS(error));
