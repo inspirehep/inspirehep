@@ -8,6 +8,10 @@ from django.core.serializers.json import DjangoJSONEncoder
 from backoffice.common.constants import WORKFLOW_DAGS
 
 AIRFLOW_BASE_URL = environ.get("AIRFLOW_BASE_URL")
+AIRFLOW_REQUEST_TIMEOUT = (
+    int(environ.get("AIRFLOW_CONNECT_TIMEOUT", 3)),
+    int(environ.get("AIRFLOW_READ_TIMEOUT", 40)),
+)
 
 AIRFLOW_HEADERS = (
     {"Authorization": f"Bearer {environ.get('AIRFLOW_TOKEN')}"}
@@ -42,6 +46,7 @@ def trigger_airflow_dag(dag_id, workflow_id, **kwargs):
         url,
         data=json.dumps(data, cls=DjangoJSONEncoder),
         headers=AIRFLOW_HEADERS | {"Content-Type": "application/json"},
+        timeout=AIRFLOW_REQUEST_TIMEOUT,
     )
     response.raise_for_status()
     return response.content, response.status_code
@@ -78,6 +83,7 @@ def clear_airflow_dag_tasks(dag_id, workflow_id, tasks=None):
         url,
         json=data,
         headers=AIRFLOW_HEADERS,
+        timeout=AIRFLOW_REQUEST_TIMEOUT,
     )
     response.raise_for_status()
     return response.content, response.status_code
@@ -107,6 +113,7 @@ def mark_airflow_dag_run_as_success(workflow, note=""):
         url,
         json=data,
         headers=AIRFLOW_HEADERS,
+        timeout=AIRFLOW_REQUEST_TIMEOUT,
     )
     response.raise_for_status()
     return response.content, response.status_code
@@ -137,6 +144,7 @@ def clear_airflow_dag_run(dag_id, workflow_id, only_failed=False):
         url,
         json=data,
         headers=AIRFLOW_HEADERS,
+        timeout=AIRFLOW_REQUEST_TIMEOUT,
     )
     response.raise_for_status()
     return response.content, response.status_code
@@ -154,7 +162,11 @@ def delete_workflow_dag(dag_id, workflow_id):
 
     url = f"{AIRFLOW_BASE_URL}/api/v2/dags/{dag_id}/dagRuns/{str(workflow_id)}"
     logger.info("Deleting DAG %s with id %s", dag_id, str(workflow_id))
-    response = requests.delete(url, headers=AIRFLOW_HEADERS)
+    response = requests.delete(
+        url,
+        headers=AIRFLOW_HEADERS,
+        timeout=AIRFLOW_REQUEST_TIMEOUT,
+    )
     if response.status_code == requests.codes.not_found:
         logger.warning(
             "DAG run not found, nothing to delete: DAG %s with id %s",
