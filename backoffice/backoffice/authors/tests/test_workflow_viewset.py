@@ -1,13 +1,14 @@
-import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 import uuid
 
 import pytest
 from backoffice.common import airflow_utils
 from backoffice.common.constants import WORKFLOW_DAGS
 
+from django.db import transaction
 from django.urls import reverse
-from requests.exceptions import RequestException
+from requests.exceptions import ReadTimeout, RequestException
+
 from backoffice.common.tests.base import BaseTransactionTestCase
 from backoffice.authors.api.serializers import (
     AuthorWorkflowSerializer,
@@ -101,14 +102,9 @@ class TestAuthorWorkflowViewSet(BaseTransactionTestCase):
         self.assertEqual(workflow.data["name"], {"value": "John, Snow"})
 
     @pytest.mark.vcr
-    @patch("backoffice.common.airflow_utils.trigger_airflow_dag")
-    def test_create_returns_503_if_airflow_fails(self, mock_trigger_airflow_dag):
+    @patch("backoffice.common.tasks.trigger_workflow_initialization.delay")
+    def test_create_author_initializes_only_after_transaction_commits(self, mock_delay):
         self.api_client.force_authenticate(user=self.curator)
-        mock_response = MagicMock()
-        mock_response.status_code = 503
-        mock_response.text = "Service Unavailable"
-        mock_response.json.side_effect = json.JSONDecodeError("Expecting value", "", 0)
-        mock_trigger_airflow_dag.side_effect = RequestException(response=mock_response)
         data = {
             "workflow_type": AuthorWorkflowType.AUTHOR_CREATE,
             "status": "running",
@@ -118,11 +114,42 @@ class TestAuthorWorkflowViewSet(BaseTransactionTestCase):
                 "$schema": "https://inspirehep.net/schemas/records/authors.json",
             },
         }
-        url = reverse("api:authors-list")
-        response = self.api_client.post(url, format="json", data=data)
+        with transaction.atomic():
+            response = self.api_client.post(self.endpoint, format="json", data=data)
+            self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+            mock_delay.assert_not_called()
 
-        assert response.status_code == 503
-        assert "Error triggering Airflow DAG run with id" in response.json()["error"]
+        workflow_data = response.json()
+        mock_delay.assert_called_once_with(
+            workflow_data["id"], data["workflow_type"], workflow_data
+        )
+
+    @pytest.mark.vcr
+    @patch("backoffice.common.airflow_utils.requests.post", side_effect=ReadTimeout)
+    def test_create_persists_workflow_if_airflow_times_out(self, mock_post):
+        self.api_client.force_authenticate(user=self.curator)
+        author_data = {
+            "name": {"value": "John, Snow"},
+            "_collections": ["Authors"],
+            "$schema": "https://inspirehep.net/schemas/records/authors.json",
+        }
+
+        response = self.api_client.post(
+            self.endpoint,
+            {
+                "workflow_type": AuthorWorkflowType.AUTHOR_CREATE,
+                "status": "running",
+                "data": author_data,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        mock_post.assert_called()
+        workflow_data = response.json()
+        self.assertEqual(
+            AuthorWorkflow.objects.get(pk=workflow_data["id"]).data, author_data
+        )
 
     @pytest.mark.vcr
     def test_create_returns_409_if_orcid_exists(self):
