@@ -10,7 +10,7 @@ ARG VERSION
 ENV VITE_APP_VERSION="${VERSION}"
 RUN yarn run build
 
-FROM registry.cern.ch/cern-sis/base-images/inspirehep/nginx:1.19-with-vts
+FROM registry.cern.ch/cern-sis/base-images/inspirehep/nginx:1.30-with-vts
 
 EXPOSE 8080
 COPY --from=build-stage /usr/src/app/build /usr/share/nginx/html

@@ -170,7 +170,7 @@ services:
     ports:
       - "9200:9200"
   ui:
-    image: inspirehep/nginx:1.19-with-vts
+    image: inspirehep/nginx:1.30-with-vts
     ports:
       - "8080:8080"
     volumes:
