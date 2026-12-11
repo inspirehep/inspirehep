@@ -3,7 +3,7 @@ import DocumentHead from '../common/components/DocumentHead';
 import RecordEditorContainer from './containers/RecordEditorContainer';
 import RequireAuth from '../common/RequireAuth';
 import { SUPERUSER_OR_CATALOGER } from '../common/authorization';
-import BackofficeAuthorEditorContainer from './containers/BackofficeAuthorEditorContainer';
+import WorkflowEditorContainer from './containers/WorkflowEditorContainer';
 
 const META_DESCRIPTION = 'Tool for curators to edit records';
 const TITLE = 'Record editor';
@@ -25,7 +25,7 @@ const Editor = () => (
           path="/backoffice/:type/:id"
           element={
             <RequireAuth authorizedRoles={SUPERUSER_OR_CATALOGER}>
-              <BackofficeAuthorEditorContainer />
+              <WorkflowEditorContainer />
             </RequireAuth>
           }
         />

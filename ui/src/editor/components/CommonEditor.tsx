@@ -103,6 +103,7 @@ interface CommonEditorProps {
   >;
   validationErrors?: List<Map<string, any>>;
   saveErrorMessage?: string | List<Map<string, any>>;
+  withMerge?: boolean;
   withRevisions:
     | false
     | {
@@ -123,6 +124,7 @@ const CommonEditor = ({
   validationErrors,
   saveErrorMessage,
   withRevisions,
+  withMerge,
 }: CommonEditorProps) => {
   const { id, type } = useParams();
 
@@ -365,6 +367,7 @@ const CommonEditor = ({
                 }
               : false
           }
+          withMerge={withMerge}
           onSave={onSave}
           onUndo={onUndo}
           isAdminMode={isAdminMode}

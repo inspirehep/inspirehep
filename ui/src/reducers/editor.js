@@ -23,15 +23,15 @@ import {
   EDITOR_USERS_ERROR,
   EDITOR_USERS_REQUEST,
   EDITOR_USERS_SUCCESS,
-  EDITOR_AUTHOR_WORKFLOW_REQUEST,
-  EDITOR_AUTHOR_WORKFLOW_ERROR,
-  EDITOR_AUTHOR_WORKFLOW_SUCCESS,
-  EDITOR_AUTHOR_WORKFLOW_SCHEMA_REQUEST,
-  EDITOR_AUTHOR_WORKFLOW_SCHEMA_ERROR,
-  EDITOR_AUTHOR_WORKFLOW_SCHEMA_SUCCESS,
-  EDITOR_AUTHOR_WORKFLOW_SAVE_REQUEST,
-  EDITOR_AUTHOR_WORKFLOW_SAVE_ERROR,
-  EDITOR_AUTHOR_WORKFLOW_SAVE_SUCCESS,
+  EDITOR_WORKFLOW_REQUEST,
+  EDITOR_WORKFLOW_ERROR,
+  EDITOR_WORKFLOW_SUCCESS,
+  EDITOR_WORKFLOW_SCHEMA_REQUEST,
+  EDITOR_WORKFLOW_SCHEMA_ERROR,
+  EDITOR_WORKFLOW_SCHEMA_SUCCESS,
+  EDITOR_WORKFLOW_SAVE_REQUEST,
+  EDITOR_WORKFLOW_SAVE_ERROR,
+  EDITOR_WORKFLOW_SAVE_SUCCESS,
 } from '../actions/actionTypes';
 import { toRevision, toTicket } from '../editor/types';
 
@@ -46,10 +46,10 @@ export const initialState = fromJS({
     currentRecordETag: null,
   },
   workflowData: {
-    author: {},
+    workflow: {},
     schema: null,
     saveError: null,
-    fetchAuthorError: null,
+    fetchWorkflowError: null,
     fetchSchemaError: null,
   },
   tickets: {
@@ -183,47 +183,47 @@ const EditorReducer = (state = initialState, action) => {
           fromJS(action.payload.data.map((ticket) => toTicket(ticket)))
         )
         .setIn(['tickets', 'ticketsError'], null);
-    case EDITOR_AUTHOR_WORKFLOW_REQUEST:
+    case EDITOR_WORKFLOW_REQUEST:
       return state.set('workflowData', initialState.get('workflowData'));
-    case EDITOR_AUTHOR_WORKFLOW_ERROR:
+    case EDITOR_WORKFLOW_ERROR:
       return state
         .setIn(
-          ['workflowData', 'author'],
-          initialState.getIn(['workflowData', 'author'])
+          ['workflowData', 'workflow'],
+          initialState.getIn(['workflowData', 'workflow'])
         )
         .setIn(
-          ['workflowData', 'fetchAuthorError'],
+          ['workflowData', 'fetchWorkflowError'],
           action.payload.error.status
         );
-    case EDITOR_AUTHOR_WORKFLOW_SUCCESS:
+    case EDITOR_WORKFLOW_SUCCESS:
       return state
-        .setIn(['workflowData', 'author'], fromJS(action.payload.data))
-        .setIn(['workflowData', 'fetchAuthorError'], null);
-    case EDITOR_AUTHOR_WORKFLOW_SCHEMA_REQUEST:
+        .setIn(['workflowData', 'workflow'], fromJS(action.payload.data))
+        .setIn(['workflowData', 'fetchWorkflowError'], null);
+    case EDITOR_WORKFLOW_SCHEMA_REQUEST:
       return state
         .setIn(['workflowData', 'schema'], null)
         .setIn(['workflowData', 'fetchSchemaError'], null);
-    case EDITOR_AUTHOR_WORKFLOW_SCHEMA_ERROR:
+    case EDITOR_WORKFLOW_SCHEMA_ERROR:
       return state
         .setIn(['workflowData', 'schema'], null)
         .setIn(
           ['workflowData', 'fetchSchemaError'],
           action.payload.error.status
         );
-    case EDITOR_AUTHOR_WORKFLOW_SCHEMA_SUCCESS:
+    case EDITOR_WORKFLOW_SCHEMA_SUCCESS:
       return state
         .setIn(['workflowData', 'schema'], fromJS(action.payload.data))
         .setIn(['workflowData', 'fetchSchemaError'], null);
-    case EDITOR_AUTHOR_WORKFLOW_SAVE_REQUEST:
+    case EDITOR_WORKFLOW_SAVE_REQUEST:
       return state.setIn(
         ['workflowData', 'saveError'],
         initialState.getIn(['workflowData', 'saveError'])
       );
-    case EDITOR_AUTHOR_WORKFLOW_SAVE_SUCCESS:
+    case EDITOR_WORKFLOW_SAVE_SUCCESS:
       return state
-        .setIn(['workflowData', 'author'], fromJS(action.payload.data))
-        .setIn(['workflowData', 'fetchAuthorError'], null);
-    case EDITOR_AUTHOR_WORKFLOW_SAVE_ERROR:
+        .setIn(['workflowData', 'workflow'], fromJS(action.payload.data))
+        .setIn(['workflowData', 'fetchWorkflowError'], null);
+    case EDITOR_WORKFLOW_SAVE_ERROR:
       return state.setIn(
         ['workflowData', 'saveError'],
         fromJS(action.payload.error)
