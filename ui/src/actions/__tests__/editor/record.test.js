@@ -420,6 +420,29 @@ describe('record - async actions creator', () => {
       expect(store.getActions()).toEqual([]);
     });
 
+    it('redirects to the existing merge when one is already in progress', async () => {
+      mockBackofficeHttp.onPost(url).replyOnce(409, {
+        message: 'A merge of this record is already in progress',
+        workflow_id: 'existing-id',
+      });
+
+      const store = getStore();
+      await store.dispatch(mergeRecords('literature', '111', '222'));
+
+      expect(notifyMergeError).toHaveBeenCalledWith(
+        'A merge of this record is already in progress'
+      );
+      expect(store.getActions()).toEqual([
+        expect.objectContaining({
+          type: CALL_HISTORY_METHOD,
+          payload: {
+            method: 'push',
+            args: ['/backoffice/literature/existing-id'],
+          },
+        }),
+      ]);
+    });
+
     it('falls back to a generic message when the error has none', async () => {
       mockBackofficeHttp.onPost(url).networkErrorOnce();
 
