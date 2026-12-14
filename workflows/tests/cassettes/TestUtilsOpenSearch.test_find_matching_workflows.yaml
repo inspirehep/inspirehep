@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"query":{"bool":{"filter":[{"terms":{"status":["approval_fuzzy_matching","completed"]}}],"should":[{"terms":{"data.arxiv_eprints.value":["2502.05665","2504.01123"]}},{"terms":{"data.dois.value":["10.1103/fc8j-tb8k"]}}],"minimum_should_match":1}}}'
+    body: '{"query":{"bool":{"filter":[{"terms":{"status":["approval_fuzzy_matching","completed"]}}],"must_not":[{"term":{"workflow_type":"HEP_MANUAL_MERGE"}}],"should":[{"terms":{"data.arxiv_eprints.value":["2502.05665","2504.01123"]}},{"terms":{"data.dois.value":["10.1103/fc8j-tb8k"]}}],"minimum_should_match":1}}}'
     headers:
       Content-Length:
       - '247'

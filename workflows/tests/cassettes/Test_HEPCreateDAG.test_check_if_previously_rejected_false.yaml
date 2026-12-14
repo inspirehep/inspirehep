@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"query":{"bool":{"filter":[{"terms":{"status":["completed"]}}],"should":[{"terms":{"data.arxiv_eprints.value":["2504.01123"]}}],"minimum_should_match":1}}}'
+    body: '{"query":{"bool":{"filter":[{"terms":{"status":["completed"]}}],"must_not":[{"term":{"workflow_type":"HEP_MANUAL_MERGE"}}],"should":[{"terms":{"data.arxiv_eprints.value":["2504.01123"]}}],"minimum_should_match":1}}}'
     headers:
       Content-Length:
       - '156'
