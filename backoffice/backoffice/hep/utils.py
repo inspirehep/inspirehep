@@ -2,6 +2,7 @@ from backoffice.hep.api.serializers import (
     HepChangeStatusSerializer,
     HepDecisionSerializer,
 )
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 import logging
 
@@ -44,6 +45,55 @@ def get_restored_hep_workflow_type(workflow):
         return HepWorkflowType.HEP_PUBLISHER_CREATE
 
     return HepWorkflowType.HEP_CREATE
+
+
+def get_restored_merge_details(workflow):
+    """Keep only a manual merge's control numbers; the DAG recomputes the rest."""
+    merge_details = workflow.merge_details or {}
+    head_control_number = merge_details.get("head_control_number")
+    update_control_number = merge_details.get("update_control_number")
+
+    if workflow.workflow_type != HepWorkflowType.HEP_MANUAL_MERGE or not (
+        head_control_number and update_control_number
+    ):
+        return None
+
+    return {
+        "head_control_number": head_control_number,
+        "update_control_number": update_control_number,
+    }
+
+
+def get_running_manual_merge(workflow):
+    """Return a non-completed manual merge for the same pair (in either order)."""
+
+    merge_details = workflow.get("merge_details") or {}
+    head_control_number = merge_details.get("head_control_number")
+    update_control_number = merge_details.get("update_control_number")
+
+    if not (head_control_number and update_control_number):
+        logger.info("No control numbers in merge details, skipping matching.")
+        return None
+
+    running_merge = (
+        HepWorkflow.objects.filter(workflow_type=HepWorkflowType.HEP_MANUAL_MERGE)
+        .filter(
+            Q(
+                merge_details__head_control_number=head_control_number,
+                merge_details__update_control_number=update_control_number,
+            )
+            | Q(
+                merge_details__head_control_number=update_control_number,
+                merge_details__update_control_number=head_control_number,
+            )
+        )
+        .exclude(status=HepStatusChoices.COMPLETED)
+        .first()
+    )
+    logger.info(
+        "Found active HEP manual merge: %s", running_merge.id if running_merge else None
+    )
+    return running_merge
 
 
 def add_hep_decision_batch(workflow_id, user, action, value=None):

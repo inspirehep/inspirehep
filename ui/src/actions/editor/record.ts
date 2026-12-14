@@ -372,6 +372,9 @@ export function mergeRecords(
           ? error?.error
           : error?.error?.message) || 'An error occurred'
       );
+      if (error?.error?.status === 409 && error?.error?.workflow_id) {
+        dispatch(push(`/backoffice/${type}/${error.error.workflow_id}`));
+      }
     }
   };
 }

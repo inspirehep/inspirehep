@@ -12,7 +12,9 @@ from backoffice.hep.utils import (
     resolve_workflow,
     complete_workflow,
     get_restored_hep_workflow_type,
+    get_restored_merge_details,
     is_another_hep_submission_running,
+    get_running_manual_merge,
 )
 from backoffice.hep.api.serializers import (
     HepWorkflowSerializer,
@@ -249,7 +251,7 @@ class HepWorkflowViewSet(BaseWorkflowViewSet):
             )
         workflow.decisions.all().delete()
         workflow.matches = None
-        workflow.merge_details = None
+        workflow.merge_details = get_restored_merge_details(workflow)
         workflow.classifier_results = None
         workflow.relevance_prediction = None
         workflow.reference_count = None
@@ -269,6 +271,28 @@ class HepWorkflowViewSet(BaseWorkflowViewSet):
         logger.info("Data passed schema validation, creating workflow.")
 
         head_control_number = serializer.validated_data["head_control_number"]
+        update_control_number = serializer.validated_data["update_control_number"]
+        merge_details = {
+            "head_control_number": head_control_number,
+            "update_control_number": update_control_number,
+        }
+
+        running_merge = get_running_manual_merge({"merge_details": merge_details})
+        if running_merge:
+            logger.info(
+                "Manual merge of %s into %s already in progress: %s",
+                update_control_number,
+                head_control_number,
+                running_merge.id,
+            )
+            return Response(
+                {
+                    "message": "A merge of this record is already in progress",
+                    "workflow_id": str(running_merge.id),
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
         inspirehep_base_url = os.environ.get("INSPIREHEP_BASE_URL", "")
         try:
             response = requests.get(
@@ -287,6 +311,7 @@ class HepWorkflowViewSet(BaseWorkflowViewSet):
             data={
                 "data": head_record_data,
                 "workflow_type": HepWorkflowType.HEP_MANUAL_MERGE,
+                "merge_details": merge_details,
             }
         )
 

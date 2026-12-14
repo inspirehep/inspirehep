@@ -10,7 +10,9 @@ from backoffice.hep.utils import (
     resolve_workflow,
     complete_workflow,
     get_restored_hep_workflow_type,
+    get_restored_merge_details,
     is_another_hep_submission_running,
+    get_running_manual_merge,
 )
 
 from backoffice.hep.constants import HepStatusChoices, HepResolutions, HepWorkflowType
@@ -234,3 +236,69 @@ class TestUtils(TransactionTestCase):
 
         self.assertFalse(result)
         mock_search.assert_not_called()
+
+    def test_get_restored_merge_details_keeps_control_numbers(self):
+        workflow = SimpleNamespace(
+            workflow_type=HepWorkflowType.HEP_MANUAL_MERGE,
+            merge_details={
+                "head_control_number": 111,
+                "update_control_number": 222,
+                "conflicts": [{"path": "/titles/0"}],
+            },
+        )
+
+        self.assertEqual(
+            get_restored_merge_details(workflow),
+            {"head_control_number": 111, "update_control_number": 222},
+        )
+
+    def test_get_restored_merge_details_for_other_workflow_types(self):
+        workflow = SimpleNamespace(
+            workflow_type=HepWorkflowType.HEP_UPDATE,
+            merge_details={"head_control_number": 111, "update_control_number": 222},
+        )
+
+        self.assertIsNone(get_restored_merge_details(workflow))
+
+    def _create_manual_merge(self, head, update, status=HepStatusChoices.ERROR):
+        return HepWorkflow.objects.create(
+            data={},
+            workflow_type=HepWorkflowType.HEP_MANUAL_MERGE,
+            status=status,
+            merge_details={
+                "head_control_number": head,
+                "update_control_number": update,
+            },
+        )
+
+    def test_get_running_manual_merge_matches_pair_in_either_order(self):
+        existing = self._create_manual_merge(111, 222)
+
+        for head, update in [(111, 222), (222, 111)]:
+            with self.subTest(head=head, update=update):
+                result = get_running_manual_merge(
+                    {
+                        "merge_details": {
+                            "head_control_number": head,
+                            "update_control_number": update,
+                        }
+                    }
+                )
+
+                self.assertEqual(result, existing)
+
+    def test_get_running_manual_merge_ignores_partial_matches(self):
+        self._create_manual_merge(111, 222)
+
+        for head, update in [(111, 333), (333, 222), (222, 333)]:
+            with self.subTest(head=head, update=update):
+                self.assertIsNone(
+                    get_running_manual_merge(
+                        {
+                            "merge_details": {
+                                "head_control_number": head,
+                                "update_control_number": update,
+                            }
+                        }
+                    )
+                )
