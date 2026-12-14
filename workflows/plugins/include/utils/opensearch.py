@@ -2,7 +2,7 @@ import logging
 
 from airflow.providers.opensearch.hooks.opensearch import OpenSearchHook
 from airflow.sdk import Variable
-from include.utils.constants import COMPLETED_STATUSES
+from include.utils.constants import COMPLETED_STATUSES, HEP_MANUAL_MERGE
 from inspire_utils.record import get_value
 
 logger = logging.getLogger(__name__)
@@ -42,6 +42,7 @@ def find_matching_workflows(workflow, statuses):
         "query": {
             "bool": {
                 "filter": [{"terms": {"status": statuses}}],
+                "must_not": [{"term": {"workflow_type": HEP_MANUAL_MERGE}}],
                 "should": should_clauses,
                 "minimum_should_match": 1,
             }
