@@ -1,17 +1,18 @@
 .__EditorHeader__ {
+  box-sizing: border-box;
   width: 100%;
   padding: 8px 15px 15px 30px;
   background-color: #34495e;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  position: fixed;
-  z-index: 1000;
-  top: 0px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 
   .leftContainer {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     .ant-btn {
       &.bg-save {
@@ -41,6 +42,7 @@
     }
     display: flex;
     align-items: center;
-    gap: 30px;
+    flex-wrap: wrap;
+    gap: 8px 30px;
   }
 }
