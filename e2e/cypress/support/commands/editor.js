@@ -61,3 +61,31 @@ Cypress.Commands.add("addArxivCategory", (category) => {
     .find(".ant-select")
     .click();
 });
+
+Cypress.Commands.add("addAuthor", (fullName) => {
+  cy.contains('[role="tab"]', "Authors").click();
+  cy.get('[data-testid^="authors ("]').first().click();
+  cy.contains(
+    ".ant-dropdown:not(.ant-dropdown-hidden) button",
+    "Add new",
+  ).click();
+  cy.get('[id^="root_authors_"][id$="_full_name"]').last().type(fullName);
+});
+
+Cypress.Commands.add("editLiteratureTitle", (index, suffix) => {
+  cy.get(`[id="root_titles_${index}_title"]`).click().type(suffix);
+});
+
+Cypress.Commands.add("clearLiteratureTitle", (index) => {
+  cy.get(`[id="root_titles_${index}_title"]`)
+    .closest("tr")
+    .find('[aria-label="Remove item"]')
+    .click();
+});
+
+Cypress.Commands.add("revertToPreviousRevision", (alias) => {
+  cy.contains("Last edit").click();
+  cy.contains("On").click();
+  cy.contains("Revert to").click();
+  cy.wait(alias).its("response.statusCode").should("eq", 200);
+});

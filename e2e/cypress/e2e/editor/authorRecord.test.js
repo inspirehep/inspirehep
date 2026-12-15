@@ -8,7 +8,9 @@ describe("recordEditor - authorRecord", () => {
     const authorPreferredName = "David Lyle Burke";
     cy.intercept("GET", "**/api/literature?*").as("publications");
     cy.intercept("GET", "**/api/literature/facets*").as("facets");
-    cy.intercept("PUT", "**/api/editor/authors/*/revisions/revert").as("revert");
+    cy.intercept("PUT", "**/api/editor/authors/*/revisions/revert").as(
+      "revert",
+    );
     cy.visit(`/authors/${authorRecordId}`);
     // Firefox aborts in-flight requests on navigation, wait for the page to settle
     cy.wait("@publications");
@@ -30,10 +32,7 @@ describe("recordEditor - authorRecord", () => {
 
     cy.editRecord(authorRecordId);
 
-    cy.contains("Last edit").click();
-    cy.contains("On").click();
-    cy.contains("Revert to").click();
-    cy.wait("@revert").its("response.statusCode").should("eq", 200);
+    cy.revertToPreviousRevision("@revert");
 
     cy.visit(`/authors/${authorRecordId}`);
 
