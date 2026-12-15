@@ -110,10 +110,6 @@ class TestOrcidPusherBase:
         TestOrcidPusherBase.delete_work_for_orcid(TestOrcidPusherBase.ORCID_1)
         TestOrcidPusherBase.delete_work_for_orcid(TestOrcidPusherBase.ORCID_2)
 
-    def teardown_class(cls):
-        # repeats many of the parts, refactor more
-        TestOrcidPusherBase._delete_all_work()
-
     def delete_all_work(self):
         TestOrcidPusherBase._delete_all_work()
 
