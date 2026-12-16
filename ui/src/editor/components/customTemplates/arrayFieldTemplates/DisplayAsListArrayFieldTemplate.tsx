@@ -49,6 +49,7 @@ function DisplayAsListArrayFieldTemplate({
     onSearchInputChange,
     onSearch,
     resetCriteria,
+    refresh,
     filter,
     setFilter,
     toEditCount,
@@ -103,6 +104,7 @@ function DisplayAsListArrayFieldTemplate({
       getItemBrief && needsEdit
         ? {
             isNewItem: (index: number) => newItemIndex.current === index,
+            expandAll: filter === 'toEdit',
             getItemInfo: (index: number) => {
               const item = list[index];
               return {
@@ -114,7 +116,7 @@ function DisplayAsListArrayFieldTemplate({
             },
           }
         : undefined,
-    [list, getItemBrief, getItemHref, getItemSuffix, needsEdit]
+    [list, getItemBrief, getItemHref, getItemSuffix, needsEdit, filter]
   );
 
   const fieldTitle = pageSize
@@ -162,6 +164,7 @@ function DisplayAsListArrayFieldTemplate({
               onChange={onFieldChange}
               readonly={readonly ?? false}
               onReset={resetCriteria}
+              onRefresh={refresh}
             />
           )}
           {pageSize && (
@@ -179,7 +182,11 @@ function DisplayAsListArrayFieldTemplate({
         </div>
       )}
       <ArrayAddItemContext.Provider
-        value={{ addAt, addAtDisabled: isFiltering }}
+        value={{
+          addAt,
+          addAtDisabled: isFiltering,
+          reorderDisabled: isFiltering,
+        }}
       >
         <DisplayAsListItemContext.Provider value={itemContext}>
           <div ref={itemsRef}>{renderedItems}</div>

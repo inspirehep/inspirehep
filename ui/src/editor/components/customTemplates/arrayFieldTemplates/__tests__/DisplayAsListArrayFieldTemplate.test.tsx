@@ -220,6 +220,38 @@ describe('<DisplayAsListArrayFieldTemplate />', () => {
       ).toBeEnabled();
     });
 
+    it('disables reordering while a search is active', async () => {
+      function ReorderProbe() {
+        const arrayAddItem = useArrayAddItem();
+        return (
+          <button type="button" disabled={arrayAddItem?.reorderDisabled}>
+            Move
+          </button>
+        );
+      }
+      const props = buildArrayFieldTemplateProps({
+        title: 'things',
+        formData: [linked, unlinked],
+        items: [
+          <div key="a">
+            {linked.title}
+            <ReorderProbe />
+          </div>,
+          <div key="b">{unlinked.title}</div>,
+        ],
+        uiSchema: { 'ui:options': { searchable: true } },
+      });
+      renderWithFieldOnChangeContext(props);
+      expect(screen.getByRole('button', { name: 'Move' })).toBeEnabled();
+
+      const input = screen.getByPlaceholderText('Search');
+      await userEvent.type(input, 'linked one{Enter}');
+      expect(screen.getByRole('button', { name: 'Move' })).toBeDisabled();
+
+      await userEvent.clear(input);
+      expect(await screen.findByRole('button', { name: 'Move' })).toBeEnabled();
+    });
+
     it('filters items to edit', async () => {
       renderWithFieldOnChangeContext(
         build([linked, unlinked], { needsEdit: (item: any) => !item.ok })

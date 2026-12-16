@@ -10,18 +10,25 @@ export interface DisplayAsListItemInfo {
 export interface DisplayAsListItem {
   getItemInfo: (index: number) => DisplayAsListItemInfo;
   isNewItem: (index: number) => boolean;
+  expandAll: boolean;
 }
 
 export const DisplayAsListItemContext = createContext<
   DisplayAsListItem | undefined
 >(undefined);
 
-export function useDisplayAsListItemInfo(
-  index: number
-): DisplayAsListItemInfo | undefined {
-  return useContext(DisplayAsListItemContext)?.getItemInfo(index);
+export interface DisplayAsListItemState extends DisplayAsListItemInfo {
+  isNew: boolean;
+  expandAll: boolean;
 }
 
-export function useIsNewDisplayAsListItem(index: number): boolean {
-  return useContext(DisplayAsListItemContext)?.isNewItem(index) ?? false;
+export function useDisplayAsListItem(index: number): DisplayAsListItemState {
+  const context = useContext(DisplayAsListItemContext);
+  return {
+    brief: '',
+    flagged: false,
+    ...context?.getItemInfo(index),
+    isNew: context?.isNewItem(index) ?? false,
+    expandAll: context?.expandAll ?? false,
+  };
 }

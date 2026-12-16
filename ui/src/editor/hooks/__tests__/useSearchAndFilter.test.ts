@@ -96,4 +96,30 @@ describe('useSearchAndFilter', () => {
     expect(result.current.visibleIndexes).toEqual([0, 1, 2]);
     expect(onCriteriaChange).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the visible items stable when an item is edited', () => {
+    const { result, rerender } = renderHook(
+      ({ items }) => useSearchAndFilter({ list: items, needsEdit }),
+      { initialProps: { items: list } }
+    );
+    act(() => result.current.onSearch('unlinked'));
+    expect(result.current.visibleIndexes).toEqual([1, 2]);
+
+    const edited = [list[0], { ...list[1], title: 'Fixed' }, list[2]];
+    rerender({ items: edited });
+    expect(result.current.visibleIndexes).toEqual([1, 2]);
+
+    act(() => result.current.onSearch('unlinked'));
+    expect(result.current.visibleIndexes).toEqual([2]);
+  });
+
+  it('recomputes the visible items when the list size changes', () => {
+    const { result, rerender } = renderHook(
+      ({ items }) => useSearchAndFilter({ list: items }),
+      { initialProps: { items: list } }
+    );
+    act(() => result.current.onSearch('unlinked'));
+    rerender({ items: [list[0], list[2]] });
+    expect(result.current.visibleIndexes).toEqual([1]);
+  });
 });

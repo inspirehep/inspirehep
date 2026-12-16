@@ -9,6 +9,7 @@ function ReferencesToolbarActions({
   onChange,
   readonly,
   onReset,
+  onRefresh,
 }: ToolbarActionsProps) {
   const { extractReferences, linkReferences } = useToolbarActions();
   const [isExtractOpen, setIsExtractOpen] = useState(false);
@@ -37,6 +38,7 @@ function ReferencesToolbarActions({
     setLinking(false);
     if (linked) {
       onChange(linked);
+      onRefresh?.();
     }
   };
 
