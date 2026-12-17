@@ -1,26 +1,67 @@
 const express = require("express");
 const puppeteer = require("puppeteer");
-const KeyvS3 = require("keyv-s3");
 const { S3Client } = require("@aws-sdk/client-s3");
-const { createCache } = require("cache-manager");
 const pLimit = require("p-limit");
+const promClient = require("prom-client");
+const { cacheKey, createRenderCache } = require("./renderCache");
 const app = express();
 const PORT = process.env.PORT || 8080;
 const p_limit = process.env.PLIMIT || 1;
+const CACHE_TTL_DAYS = Number(process.env.CACHE_TTL_DAYS || 7);
+const BROKEN_RENDER_TTL_HOURS = Number(process.env.BROKEN_RENDER_TTL_HOURS || 1);
 const promMid = require('express-prometheus-middleware');
 
-const keyvS3 = new KeyvS3({
-  namespace: process.env.AWS_CACHE_NAMESPACE,
-  s3client: new S3Client({
+const renderCache = createRenderCache({
+  s3Client: new S3Client({
     endpoint: process.env.AWS_S3_ENDPOINT,
     region: "cern",
     credentials: {
       accessKeyId: process.env.AWS_ACCESS_KEY_ID,
       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
     },
+    maxAttempts: 2,
+    requestHandler: {
+      connectionTimeout: 1000,
+      requestTimeout: 2000,
+      throwOnRequestTimeout: true,
+    },
   }),
+  bucket: process.env.AWS_CACHE_NAMESPACE,
+  ttlDays: CACHE_TTL_DAYS,
+  brokenTtlHours: BROKEN_RENDER_TTL_HOURS,
 });
-const cache = createCache({ stores: [keyvS3], stdTTL: 60 * 60 * 24 * 7 });
+
+const cacheLookups = new promClient.Counter({
+  name: "renderer_cache_lookups_total",
+  help: "Render cache lookups by result: hit, miss or error",
+  labelNames: ["result"],
+});
+for (const result of ["hit", "miss", "error"]) cacheLookups.inc({ result }, 0);
+
+async function readFromCache(key) {
+  try {
+    const html = await renderCache.get(key);
+    cacheLookups.inc({ result: html === undefined ? "miss" : "hit" });
+    return html;
+  } catch (err) {
+    cacheLookups.inc({ result: "error" });
+    console.warn(`Cache read failed for ${key}: ${err.name}: ${err.message}`);
+    return undefined;
+  }
+}
+
+async function writeToCache(key, html, options) {
+  try {
+    await renderCache.set(key, html, options);
+  } catch (err) {
+    console.warn(`Cache write failed for ${key}: ${err.name}: ${err.message}`);
+  }
+}
+
+function sendAndCache(res, key, html, broken) {
+  res.set("Content-Type", "text/html").send(html);
+  void writeToCache(key, html, { broken });
+}
 
 const MAX_BROWSER_LIFETIME = 1000 * 60 * 10;
 const NAVIGATION_TIMEOUT = 20000;
@@ -103,32 +144,70 @@ app.get("/healthz", (req, res) => {
 });
 
 app.get("/render", async (req, res) => {
-  return limit(() => renderPage(req, res));
-});
-
-async function renderPage(req, res) {
   const targetUrl = req.query.url;
   const raw = req.query.raw === "true";
 
-  if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+  const url = parseTargetUrl(targetUrl);
+  if (!url) {
     return res.status(400).send("Missing or invalid ?url= query parameter");
   }
 
-  if (NON_HTML_PATH.test(new URL(targetUrl).pathname)) {
+  if (NON_HTML_PATH.test(url.pathname)) {
     return res.status(404).send("Not a renderable page");
   }
 
-  const cacheKey = `${targetUrl}|${raw}`;
-  const cached_result = await cache.get(cacheKey);
-  if (cached_result) {
-    return res.set("Content-Type", "text/html").send(cached_result);
+  const key = cacheKey(url, raw);
+  const cached = await readFromCache(key);
+  if (cached !== undefined) {
+    return res.set("Content-Type", "text/html").send(cached);
   }
 
+  return limit(() => renderPage(targetUrl, raw, key, res));
+});
+
+function parseTargetUrl(value) {
+  if (typeof value !== "string" || !/^https?:\/\//i.test(value)) {
+    return null;
+  }
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+function trackBrokenRender(page, targetUrl) {
+  const apiPrefix = new URL("/api/", targetUrl).href;
+  const isApi = (request) => request.url().startsWith(apiPrefix);
+  let pendingApi = 0;
+  let apiFailed = false;
+
+  page.on("request", (request) => {
+    if (isApi(request)) pendingApi++;
+  });
+  page.on("requestfinished", (request) => {
+    if (!isApi(request)) return;
+    pendingApi--;
+    if (request.response()?.status() >= 500) apiFailed = true;
+  });
+  page.on("requestfailed", (request) => {
+    if (!isApi(request)) return;
+    pendingApi--;
+    apiFailed = true;
+  });
+
+  return () =>
+    apiFailed ||
+    pendingApi > 0 ||
+    new URL(page.url()).pathname.startsWith("/errors/");
+}
+
+async function renderPage(targetUrl, raw, key, res) {
   let entry;
   let page;
   try {
     entry = await acquireBrowser();
     page = await entry.browser.newPage();
+    const isBroken = trackBrokenRender(page, targetUrl);
 
     await page.goto(targetUrl, {
       waitUntil: "networkidle2",
@@ -137,8 +216,7 @@ async function renderPage(req, res) {
 
     if (raw) {
       const html = await page.content();
-      await cache.set(cacheKey, html);
-      return res.set("Content-Type", "text/html").send(html);
+      return sendAndCache(res, key, html, isBroken());
     }
 
     const html = await page.evaluate(() => {
@@ -178,8 +256,7 @@ async function renderPage(req, res) {
       return content.replace(/<!--[\s\S]*?-->/g, "");
     });
 
-    await cache.set(cacheKey, html);
-    return res.set("Content-Type", "text/html").send(html);
+    return sendAndCache(res, key, html, isBroken());
   } catch (err) {
     console.error(`Render error for ${targetUrl}:`, err.message);
     return res.status(500).send("Rendering failed");

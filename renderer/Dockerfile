@@ -13,7 +13,7 @@ USER $PPTRUSER_UID
 
 WORKDIR /home/pptruser
 
-COPY --chown=pptruser:pptruser package.json server.js ./
+COPY --chown=pptruser:pptruser package.json server.js renderCache.js ./
 RUN npm install
 
 
