@@ -1,6 +1,8 @@
 import logging
 
 from airflow.sdk import Param, Variable, dag, task
+from airflow.sdk.exceptions import AirflowException
+from hooks.backoffice.workflow_management_hook import HEP, WorkflowManagementHook
 from include.utils.alerts import FailedDagNotifier
 from include.utils.opensearch import find_completed_workflows_past_retention
 from include.utils.s3 import S3JsonStore
@@ -33,7 +35,7 @@ HARD_RETENTION_DAYS_VARIABLE = "LITERATURE_S3_HARD_RETENTION_DAYS"
             None,
             type=["null", "integer"],
             description="Retention period in days after which the whole workflow "
-            "folder is deleted from S3. Defaults to the "
+            "folder is deleted from S3 and its dag run from Airflow. Defaults to the "
             f"{HARD_RETENTION_DAYS_VARIABLE} variable",
         ),
         "search_window_days": Param(
@@ -44,10 +46,14 @@ HARD_RETENTION_DAYS_VARIABLE = "LITERATURE_S3_HARD_RETENTION_DAYS"
     },
     on_failure_callback=FailedDagNotifier(),
 )
-def literature_s3_cleanup():
+def literature_cleanup():
     @task
     def find_wfs_and_cleanup_s3(
-        retention_days_param, retention_days_variable, prefixes_param, **context
+        retention_days_param,
+        retention_days_variable,
+        prefixes_param,
+        delete_dag_runs=False,
+        **context,
     ):
         """Delete S3 data of completed workflows past retention.
 
@@ -56,6 +62,8 @@ def literature_s3_cleanup():
         is deleted. If the prefixes list is empty, nothing is deleted.
         The retention days param, if not set, falls back to the
         retention_days_variable Airflow Variable.
+        If delete_dag_runs is set, the workflows' dag runs are also deleted
+        from Airflow through the backoffice, which keeps the workflows.
         """
         params = context["params"]
         retention_days = params[retention_days_param]
@@ -70,9 +78,24 @@ def literature_s3_cleanup():
         )
 
         s3_store = S3JsonStore()
+        workflow_management_hook = WorkflowManagementHook(HEP)
+        failed_workflow_ids = []
         for workflow_id in workflow_ids:
             prefixes = [f"{workflow_id}/{prefix}" for prefix in prefixes_to_cleanup]
             s3_store.cleanup_prefix(prefixes)
+
+            if not delete_dag_runs:
+                continue
+            try:
+                workflow_management_hook.delete_dag_run(workflow_id)
+            except Exception:
+                logger.exception("Failed to delete dag run of workflow %s", workflow_id)
+                failed_workflow_ids.append(workflow_id)
+
+        if failed_workflow_ids:
+            raise AirflowException(
+                f"Failed to delete dag runs of workflows: {failed_workflow_ids}"
+            )
 
     find_wfs_and_cleanup_s3.override(task_id="find_wfs_and_soft_cleanup_s3")(
         retention_days_param="soft_retention_days",
@@ -83,7 +106,8 @@ def literature_s3_cleanup():
         retention_days_param="hard_retention_days",
         retention_days_variable=HARD_RETENTION_DAYS_VARIABLE,
         prefixes_param=None,
+        delete_dag_runs=True,
     )
 
 
-literature_s3_cleanup()
+literature_cleanup()
