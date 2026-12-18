@@ -142,46 +142,38 @@ describe('UrlsAction', () => {
     expect(screen.getByRole('link')).not.toHaveAttribute('target', '_blank');
   });
 
-  it('renders single when hepdata', () => {
+  it('renders single dataset link to data record', () => {
     const links = fromJS([
-      {
-        description: 'test',
-        value: 'https://www.hepdata.net/record/ins2878694',
-      },
+      { description: 2727274, value: 'https://inspirehep.net/data/2727274' },
     ]);
-    render(
+    renderWithRouter(
       <UrlsAction
         urls={links}
         text="datasets"
-        icon={<DownloadOutlined />}
-        trackerEventId="PdfDownload"
-        page="Home"
+        icon={<FileOutlined />}
+        trackerEventId="Dataset links"
+        page="Literature detail"
+        isTargetBlank={false}
       />
     );
     expect(screen.getByText('datasets')).toBeInTheDocument();
     expect(screen.getByRole('link')).toHaveAttribute(
       'href',
-      '/data/?q=literature.record.$ref:2878694'
+      'https://inspirehep.net/data/2727274'
     );
   });
 
-  it('renders multiple hepdata links', async () => {
+  it('renders multiple dataset links to data records', async () => {
     const links = fromJS([
-      {
-        description: '1234',
-        value: 'https://www.hepdata.net/record/ins2878694',
-      },
-      {
-        description: '5678',
-        value: 'https://www.hepdata.net/record/ins2878691',
-      },
+      { description: 2727274, value: 'https://inspirehep.net/data/2727274' },
+      { description: 2727275, value: 'https://inspirehep.net/data/2727275' },
     ]);
     renderWithRouter(
       <UrlsAction
         urls={links}
         icon={<FileOutlined />}
         text="datasets"
-        trackerEventId="Literature links"
+        trackerEventId="Dataset links"
         page="Literature detail"
         isTargetBlank={false}
       />
@@ -189,15 +181,13 @@ describe('UrlsAction', () => {
 
     await userEvent.hover(screen.getByText('datasets'));
     await waitFor(() => {
-      expect(screen.getByText('1234')).toBeInTheDocument();
-      expect(screen.getByText('5678')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: '1234' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: '2727274' })).toHaveAttribute(
         'href',
-        '/data/?q=literature.record.$ref:2878694'
+        'https://inspirehep.net/data/2727274'
       );
-      expect(screen.getByRole('link', { name: '5678' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: '2727275' })).toHaveAttribute(
         'href',
-        '/data/?q=literature.record.$ref:2878691'
+        'https://inspirehep.net/data/2727275'
       );
     });
   });
