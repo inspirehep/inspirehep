@@ -4,11 +4,8 @@ import userEvent from '@testing-library/user-event';
 
 import { getStore, mockActionCreator } from '../../fixtures/store';
 import { renderWithProviders } from '../../fixtures/render';
-import {
-  fetchAuthorWorkflow,
-  saveAuthorWorkflow,
-} from '../../actions/editor/workflow';
-import BackofficeAuthorEditorContainer from '../containers/BackofficeAuthorEditorContainer';
+import { fetchWorkflow, saveWorkflow } from '../../actions/editor/workflow';
+import WorkflowEditorContainer from '../containers/WorkflowEditorContainer';
 import { authorWorkflow, authorSchema } from './workflowFixtures';
 
 vi.mock('react-router-dom', async () => {
@@ -23,19 +20,19 @@ vi.mock('../../actions/editor/workflow', async () => {
   const actual = await vi.importActual('../../actions/editor/workflow');
   return {
     ...actual,
-    fetchAuthorWorkflow: vi.fn(),
-    saveAuthorWorkflow: vi.fn(),
+    fetchWorkflow: vi.fn(),
+    saveWorkflow: vi.fn(),
   };
 });
 
-mockActionCreator(fetchAuthorWorkflow);
-mockActionCreator(saveAuthorWorkflow);
+mockActionCreator(fetchWorkflow);
+mockActionCreator(saveWorkflow);
 
 const baseEditorState = {
   workflowData: {
-    author: authorWorkflow,
+    workflow: authorWorkflow,
     schema: authorSchema,
-    fetchAuthorError: null,
+    fetchWorkflowError: null,
     fetchSchemaError: null,
   },
   tickets: {
@@ -50,7 +47,7 @@ const baseEditorState = {
 
 const renderEditor = (editorState = baseEditorState) => {
   const store = getStore({ editor: fromJS(editorState) });
-  renderWithProviders(<BackofficeAuthorEditorContainer />, { store });
+  renderWithProviders(<WorkflowEditorContainer />, { store });
   return store;
 };
 
@@ -59,20 +56,20 @@ const getNameValueInput = () =>
     'textbox'
   );
 
-describe('<BackofficeAuthorEditorContainer/>', () => {
+describe('<WorkflowEditorContainer/>', () => {
   it('should render generic error when fetching author failed', () => {
     const store = getStore({
       editor: fromJS({
         workflowData: {
-          author: {},
+          workflow: {},
           schema: null,
-          fetchAuthorError: 500,
+          fetchWorkflowError: 500,
           fetchSchemaError: null,
         },
       }),
     });
 
-    renderWithProviders(<BackofficeAuthorEditorContainer />, { store });
+    renderWithProviders(<WorkflowEditorContainer />, { store });
 
     expect(
       screen.getByText(/Something went wrong while trying to fetch/i)
@@ -83,15 +80,15 @@ describe('<BackofficeAuthorEditorContainer/>', () => {
     const store = getStore({
       editor: fromJS({
         workflowData: {
-          author: authorWorkflow,
+          workflow: authorWorkflow,
           schema: null,
-          fetchAuthorError: null,
+          fetchWorkflowError: null,
           fetchSchemaError: 500,
         },
       }),
     });
 
-    renderWithProviders(<BackofficeAuthorEditorContainer />, { store });
+    renderWithProviders(<WorkflowEditorContainer />, { store });
 
     expect(
       screen.getByText(/Something went wrong while trying to fetch/i)
@@ -110,7 +107,7 @@ describe('<BackofficeAuthorEditorContainer/>', () => {
       ...baseEditorState,
       workflowData: {
         ...baseEditorState.workflowData,
-        author: {
+        workflow: {
           data: {
             ...authorWorkflow.data,
             name: {
@@ -156,7 +153,7 @@ describe('<BackofficeAuthorEditorContainer/>', () => {
 
       await user.click(screen.getByRole('button', { name: /save/ }));
 
-      expect(saveAuthorWorkflow).toHaveBeenCalledWith(
+      expect(saveWorkflow).toHaveBeenCalledWith(
         'authors',
         123,
         {
@@ -183,7 +180,7 @@ describe('<BackofficeAuthorEditorContainer/>', () => {
       expect(
         screen.getByText("must have required property 'value'")
       ).toBeVisible();
-      expect(saveAuthorWorkflow).not.toHaveBeenCalled();
+      expect(saveWorkflow).not.toHaveBeenCalled();
     });
     it('should display details on click and go to errored field on click and hide details on click', async () => {
       const user = userEvent.setup();
