@@ -880,6 +880,30 @@ class TestWorkflowViewSet(BaseTransactionTestCase):
             response.json()["workflow_type"], HepWorkflowType.HEP_MANUAL_MERGE
         )
 
+    def test_restore_manual_merge_workflow_keeps_control_numbers(self):
+        self.workflow.source_data = hep_data_valid()
+        self.workflow.workflow_type = HepWorkflowType.HEP_MANUAL_MERGE
+        self.workflow.merge_details = {
+            "head_control_number": 111,
+            "update_control_number": 222,
+            "head_uuid": "head-uuid",
+            "conflicts": [{"path": "/titles/0"}],
+        }
+        self.workflow.save()
+
+        self.api_client.force_authenticate(user=self.curator)
+        url = reverse(
+            "api:hep-restore",
+            kwargs={"pk": self.workflow.id},
+        )
+        self.api_client.post(url, format="json")
+
+        self.workflow.refresh_from_db()
+        self.assertEqual(
+            self.workflow.merge_details,
+            {"head_control_number": 111, "update_control_number": 222},
+        )
+
     def test_restore_submission_workflow(self):
         source_data = hep_data_valid()
         source_data["acquisition_source"] = {
