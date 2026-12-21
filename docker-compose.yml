@@ -160,6 +160,7 @@ services:
     extends:
       file: docker-compose.services.yml
       service: mq
+    image: rabbitmq:4.4-management-alpine
     ports:
       - "5673:5672"
       - "15673:15672"
