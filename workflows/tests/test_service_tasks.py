@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from airflow.models import DagBag
+from freezegun import freeze_time
 
 from tests.test_utils import task_test
 
@@ -154,6 +155,36 @@ class TestCleanupLogs:
         assert os.path.exists(new_dag1), "dag1 12h log should be preserved"
         assert not os.path.exists(old_dag2), "dag2 60h log should be deleted"
         assert os.path.exists(new_dag2), "dag2 36h log should be preserved"
+
+    @freeze_time("2026-12-21 12:00:00")
+    def test_cleanup_db_logs_command(self):
+        command = task_test(
+            self.dag,
+            "cleanup_db_logs",
+            context_params={"db_log_retention_days": 2},
+        )
+
+        assert command == (
+            "airflow db clean --tables log "
+            "--clean-before-timestamp '2026-12-19T12:00:00+00:00' "
+            "--skip-archive --yes"
+        )
+
+    @freeze_time("2026-12-21 12:00:00")
+    @patch("airflow.sdk.Variable.get", return_value="5")
+    def test_cleanup_db_logs_uses_variable_by_default(self, mock_variable_get):
+        command = task_test(
+            self.dag,
+            "cleanup_db_logs",
+            context_params={"db_log_retention_days": None},
+        )
+
+        mock_variable_get.assert_called_once_with("DB_LOG_RETENTION_DAYS", default=80)
+        assert command == (
+            "airflow db clean --tables log "
+            "--clean-before-timestamp '2026-12-16T12:00:00+00:00' "
+            "--skip-archive --yes"
+        )
 
 
 @pytest.mark.usefixtures("hep_env")
