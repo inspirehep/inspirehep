@@ -40,6 +40,7 @@ export type HeaderProps = {
   dispatch: ThunkDispatch<RootState, HttpClientWrapper, Action>;
   withRevisions: false | HeaderWithRevisionProps;
   documentViewer?: { isOpen: boolean; onToggle: () => void };
+  withMerge?: boolean;
 };
 
 const Header = ({
@@ -53,6 +54,7 @@ const Header = ({
   dispatch,
   withRevisions,
   documentViewer,
+  withMerge = false,
 }: HeaderProps) => {
   const [selectedRevision, setSelectedRevision] = useState<Revision | null>(
     null
@@ -128,7 +130,7 @@ const Header = ({
           }
         />
         <Help />
-        {type === 'literature' && (
+        {withMerge && type === 'literature' && (
           <MergeRecord
             controlNumber={controlNumber}
             dispatch={dispatch}

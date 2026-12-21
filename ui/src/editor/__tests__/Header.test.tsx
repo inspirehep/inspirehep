@@ -53,6 +53,30 @@ const otherRevision2 = {
 };
 
 describe('Header', () => {
+  it('should show the merge button only when withMerge is set on a literature record', () => {
+    const { unmount } = renderWithProviders(
+      <Header
+        controlNumber="123"
+        type="literature"
+        withMerge
+        withRevisions={baseWithRevisions}
+        onSave={vi.fn()}
+        onUndo={vi.fn()}
+        canUndo={false}
+        isAdminMode={false}
+        onAdminModeChange={vi.fn()}
+        dispatch={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('img', { name: 'merge' })).toBeInTheDocument();
+    unmount();
+
+    renderHeaderWithProps({ type: 'literature' });
+    expect(
+      screen.queryByRole('img', { name: 'merge' })
+    ).not.toBeInTheDocument();
+  });
+
   it('should toggle admin mode with the checkbox', async () => {
     const user = userEvent.setup();
     const onAdminModeChange = vi.fn();
