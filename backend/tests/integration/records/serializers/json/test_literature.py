@@ -14,6 +14,7 @@ from helpers.utils import create_record, create_record_factory, create_user, log
 from inspirehep.accounts.roles import Roles
 from inspirehep.files.proxies import current_s3_instance
 from inspirehep.records.errors import MaxResultWindowRESTError
+from inspirehep.utils import get_inspirehep_url
 from invenio_accounts.testutils import login_user_via_session
 
 
@@ -384,6 +385,98 @@ def test_literature_detail(inspire_app):
     assert expected_id == response_data_id
     assert response_data_created is not None
     assert response_data_updated is not None
+
+
+def _create_data_record_linked_to(*literature_records):
+    return create_record(
+        "dat",
+        data={
+            "literature": [
+                {
+                    "record": {
+                        "$ref": f"http://localhost:5000/api/literature/{lit['control_number']}"
+                    }
+                }
+                for lit in literature_records
+            ]
+        },
+    )
+
+
+def test_literature_detail_without_data_has_no_dataset_links(inspire_app):
+    headers = {"Accept": "application/vnd+inspire.record.ui+json"}
+    record = create_record("lit")
+
+    with inspire_app.test_client() as client:
+        response = client.get(
+            f"/literature/{record['control_number']}", headers=headers
+        )
+
+    assert response.status_code == 200
+    assert "dataset_links" not in orjson.loads(response.data)["metadata"]
+
+
+def test_literature_detail_with_one_data_record(inspire_app):
+    headers = {"Accept": "application/vnd+inspire.record.ui+json"}
+    record = create_record("lit")
+    data = _create_data_record_linked_to(record)
+
+    inspirehep_url = get_inspirehep_url()
+    expected_dataset_links = [
+        {
+            "value": f"{inspirehep_url}/data/{data['control_number']}",
+            "description": data["control_number"],
+        }
+    ]
+    with inspire_app.test_client() as client:
+        response = client.get(
+            f"/literature/{record['control_number']}", headers=headers
+        )
+
+    assert response.status_code == 200
+    assert (
+        expected_dataset_links
+        == orjson.loads(response.data)["metadata"]["dataset_links"]
+    )
+
+
+def test_literature_detail_with_two_data_records(inspire_app):
+    headers = {"Accept": "application/vnd+inspire.record.ui+json"}
+    record = create_record("lit")
+    other_record = create_record("lit")
+    data_1 = _create_data_record_linked_to(record)
+    data_2 = _create_data_record_linked_to(record, other_record)
+
+    inspirehep_url = get_inspirehep_url()
+    expected_dataset_links = [
+        {"value": f"{inspirehep_url}/data/{recid}", "description": recid}
+        for recid in sorted([data_1["control_number"], data_2["control_number"]])
+    ]
+    with inspire_app.test_client() as client:
+        response = client.get(
+            f"/literature/{record['control_number']}", headers=headers
+        )
+
+    assert response.status_code == 200
+    assert (
+        expected_dataset_links
+        == orjson.loads(response.data)["metadata"]["dataset_links"]
+    )
+
+
+def test_literature_detail_ignores_deleted_data_record(inspire_app):
+    headers = {"Accept": "application/vnd+inspire.record.ui+json"}
+    record = create_record("lit")
+    data = _create_data_record_linked_to(record)
+    data.delete()
+
+    with inspire_app.test_client() as client:
+        response = client.get(
+            f"/literature/{record['control_number']}", headers=headers
+        )
+
+    assert response.status_code == 200
+    assert "dataset_links" not in orjson.loads(response.data)["metadata"]
 
 
 def test_literature_list(inspire_app):
@@ -1372,7 +1465,7 @@ def test_literature_json_with_fields_filtering(inspire_app):
                 "full_name": "Doe, John1",
                 "record": {
                     "$ref": (
-                        f'https://localhost:5000/api/authors/{aut["control_number"]}'
+                        f"https://localhost:5000/api/authors/{aut['control_number']}"
                     )
                 },
             }
@@ -1415,7 +1508,7 @@ def test_literature_json_with_fields_filtering_ignores_wrong_fields(inspire_app)
                 "full_name": "Doe, John1",
                 "record": {
                     "$ref": (
-                        f'https://localhost:5000/api/authors/{aut["control_number"]}'
+                        f"https://localhost:5000/api/authors/{aut['control_number']}"
                     )
                 },
             }

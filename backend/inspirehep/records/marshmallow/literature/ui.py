@@ -6,7 +6,7 @@
 
 import orjson
 from flask import current_app, request
-from inspire_dojson.utils import get_recid_from_ref, get_record_ref
+from inspire_dojson.utils import get_record_ref
 from inspire_utils.date import format_date
 from inspire_utils.record import get_value, get_values_for_schema
 from inspirehep.accounts.api import (
@@ -60,14 +60,12 @@ from inspirehep.records.marshmallow.literature.utils import (
     get_pages,
     get_parent_records,
 )
+from inspirehep.records.models import DataLiterature
 from inspirehep.records.utils import get_literature_earliest_date
 from inspirehep.utils import get_inspirehep_url
+from invenio_db import db
+from invenio_pidstore.models import PersistentIdentifier, PIDStatus
 from marshmallow import fields, missing, pre_dump
-
-DATASET_SCHEMA_TO_URL_PREFIX_MAP = {
-    "hepdata": "https://www.hepdata.net/record/",
-}
-DATASET_SCHEMA_TO_DESCRIPTION_MAP = {"hepdata": "HEPData"}
 
 
 class LiteratureDetailSchema(
@@ -269,34 +267,32 @@ class LiteratureDetailSchema(
         return urls or missing
 
     def get_datasets(self, data):
-        if current_app.config.get("FEATURE_FLAG_ENABLE_LITERATURE_DATA_LINKS"):
-            return self.get_datasets_from_data_links(data)
+        literature_uuid = getattr(data, "id", None)
+        if not literature_uuid:
+            return missing
 
-        dataset_links = []
-        all_links = get_value(data, "external_system_identifiers", [])
-        for link in all_links:
-            link_schema = link["schema"].lower()
-            if link_schema in DATASET_SCHEMA_TO_URL_PREFIX_MAP:
-                dataset_url = (
-                    DATASET_SCHEMA_TO_URL_PREFIX_MAP[link_schema] + link["value"]
-                )
-                dataset_description = DATASET_SCHEMA_TO_DESCRIPTION_MAP[link_schema]
-                dataset_links.append(
-                    {"value": dataset_url, "description": dataset_description}
-                )
-        return dataset_links or missing
-
-    def get_datasets_from_data_links(self, data):
-        inspirehep_url = get_inspirehep_url()
-        dataset_links = []
-        all_links = get_value(data, "data", [])
-        for link in all_links:
-            data_control_number = get_recid_from_ref(link.get("record"))
-            data_ui_link = f"{inspirehep_url}/data/{data_control_number}"
-            dataset_links.append(
-                {"value": data_ui_link, "description": data_control_number}
+        data_recids = (
+            db.session.query(PersistentIdentifier.pid_value)
+            .join(
+                DataLiterature,
+                DataLiterature.data_uuid == PersistentIdentifier.object_uuid,
             )
-        return dataset_links or missing
+            .filter(
+                DataLiterature.literature_uuid == literature_uuid,
+                PersistentIdentifier.pid_type == "dat",
+                PersistentIdentifier.object_type == "rec",
+                PersistentIdentifier.status == PIDStatus.REGISTERED,
+            )
+            .all()
+        )
+        if not data_recids:
+            return missing
+
+        inspirehep_url = get_inspirehep_url()
+        return [
+            {"value": f"{inspirehep_url}/data/{recid}", "description": recid}
+            for recid in sorted(int(pid_value) for (pid_value,) in data_recids)
+        ]
 
     def get_documents_without_fulltext(self, data):
         documents = data.get("documents", [])

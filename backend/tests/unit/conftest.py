@@ -1,5 +1,3 @@
-from unittest import mock
-
 import pytest
 from inspirehep.factory import create_app
 
@@ -13,12 +11,3 @@ def app():
 def _app_context(app):
     with app.app_context():
         yield
-
-
-@pytest.fixture(autouse=True)
-def mock_get_inspirehep_url():
-    with mock.patch(
-        "inspirehep.records.marshmallow.literature.ui.get_inspirehep_url"
-    ) as get_inspirehep_url_mock:
-        get_inspirehep_url_mock.return_value = "https://inspirebeta.net"
-        yield get_inspirehep_url_mock
