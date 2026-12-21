@@ -5,6 +5,8 @@ from requests.exceptions import RequestException
 
 from backoffice.common.airflow_utils import trigger_airflow_dag
 from backoffice.common.constants import WORKFLOW_DAGS
+
+from backoffice.common import airflow_utils
 from config import celery_app
 
 logger = logging.getLogger(__name__)
@@ -39,3 +41,12 @@ def schedule_workflow_initialization(workflow_id, workflow_type, workflow_data=N
             trigger_workflow_initialization(workflow_id, workflow_type, workflow_data)
 
     transaction.on_commit(initialize)
+
+
+def delete_workflow_dag_run(dag_id, workflow_id):
+    logger.info(
+        "Deleting Airflow dag run of DAG %s asynchronously for workflow %s",
+        dag_id,
+        workflow_id,
+    )
+    return airflow_utils.delete_workflow_dag(dag_id, workflow_id)
