@@ -425,7 +425,7 @@ hvac==2.4.0
 hyperframe==6.1.0
 ibm-cloud-sdk-core==3.28.0
 ibm_db==3.4.0
-ibm_db_sa==0.5.0
+ibm_db_sa==0.5.1
 ibmcloudant==0.11.12
 idna==3.21
 ijson==3.6.0
